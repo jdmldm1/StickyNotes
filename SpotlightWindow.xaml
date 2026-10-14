@@ -26,14 +26,20 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#33FFFFFF"/>
+                    <Setter Property="Background" Value="{DynamicResource StrokeBrush}"/>
                     <Setter Property="Foreground" Value="#FFFFFF"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
 
-    <Border Background="#E6121212" BorderBrush="#33FFFFFF" BorderThickness="1.5" CornerRadius="12">
+    <Border  BorderBrush="#383B82F6" BorderThickness="1.5" CornerRadius="12">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#E6061030" Offset="0"/>
+                <GradientStop Color="#E6030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
         <Border.Effect>
             <DropShadowEffect BlurRadius="25" ShadowDepth="0" Color="Black" Opacity="0.6"/>
         </Border.Effect>
@@ -56,14 +62,14 @@
                 
                 <!-- Search Box -->
                 <Grid Grid.Column="1">
-                    <TextBox x:Name="SearchInput" Padding="8,8" FontSize="14" Background="#262626" Foreground="#ffffff" BorderThickness="0" CaretBrush="White" TextChanged="SearchInput_TextChanged">
+                    <TextBox Background="#262626" Foreground="#ffffff" x:Name="SearchInput" Padding="8,8" FontSize="{StaticResource FontSizeL}"   BorderThickness="0" CaretBrush="White" TextChanged="SearchInput_TextChanged">
                         <TextBox.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="CornerRadius" Value="6"/>
                             </Style>
                         </TextBox.Resources>
                     </TextBox>
-                    <TextBlock IsHitTestVisible="False" Text="Search notes, calc (e.g. = 45*12), or type / for commands..." VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="#8a8a8a" FontSize="12.5">
+                    <TextBlock Foreground="#8a8a8a" IsHitTestVisible="False" Text="Search notes, calc (e.g. = 45*12), or type / for commands..." VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0"  FontSize="12.5">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -81,18 +87,18 @@
             <!-- Omnibar Action Chips Row -->
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="30,0,0,8">
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="= Calc" Click="OmnibarChip_Click" Tag="=" Style="{StaticResource OmnibarChipStyle}" ToolTip="Calculate math expressions (e.g. = 45 * 12)"/>
-                    <Button Content="/todo" Click="OmnibarChip_Click" Tag="/todo " Style="{StaticResource OmnibarChipStyle}" ToolTip="Add a quick task to notes"/>
-                    <Button Content="/new" Click="OmnibarChip_Click" Tag="/new " Style="{StaticResource OmnibarChipStyle}" ToolTip="Create a new note"/>
-                    <Button Content="/graph" Click="OmnibarChip_Click" Tag="/graph" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Knowledge Graph view"/>
-                    <Button Content="/template" Click="OmnibarChip_Click" Tag="/template" Style="{StaticResource OmnibarChipStyle}" ToolTip="Choose note template"/>
-                    <Button Content="/manager" Click="OmnibarChip_Click" Tag="/manager" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Note Manager"/>
-                    <Button Content="/teams" Click="OmnibarChip_Click" Tag="/teams" Style="{StaticResource OmnibarChipStyle}" ToolTip="Import Teams meetings, transcripts &amp; attendees"/>
-                    <Button Content="/kanban" Click="OmnibarChip_Click" Tag="/kanban" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Visual Kanban Board"/>
-                    <Button Content="/hud" Click="OmnibarChip_Click" Tag="/hud" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Floating Meeting HUD"/>
-                    <Button Content="/scratchpad" Click="OmnibarChip_Click" Tag="/scratchpad" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Ghost Scratchpad"/>
-                    <Button Content="/snip" Click="OmnibarChip_Click" Tag="/snip" Style="{StaticResource OmnibarChipStyle}" ToolTip="Screenshot snip to note"/>
-                    <Button Content="/clipboard" Click="OmnibarChip_Click" Tag="/clipboard" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Clipboard history"/>
+                    <Button Content="= Calc" Click="OmnibarChip_Click" Tag="=" Style="{StaticResource OmnibarChipStyle}" ToolTip="Calculate math expressions (e.g. = 45 * 12)" AutomationProperties.Name="Calculate math expressions (e.g. = 45 * 12)"/>
+                    <Button Content="/todo" Click="OmnibarChip_Click" Tag="/todo " Style="{StaticResource OmnibarChipStyle}" ToolTip="Add a quick task to notes" AutomationProperties.Name="Add a quick task to notes"/>
+                    <Button Content="/new" Click="OmnibarChip_Click" Tag="/new " Style="{StaticResource OmnibarChipStyle}" ToolTip="Create a new note" AutomationProperties.Name="Create a new note"/>
+                    <Button Content="/graph" Click="OmnibarChip_Click" Tag="/graph" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Knowledge Graph view" AutomationProperties.Name="Open Knowledge Graph view"/>
+                    <Button Content="/template" Click="OmnibarChip_Click" Tag="/template" Style="{StaticResource OmnibarChipStyle}" ToolTip="Choose note template" AutomationProperties.Name="Choose note template"/>
+                    <Button Content="/manager" Click="OmnibarChip_Click" Tag="/manager" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Note Manager" AutomationProperties.Name="Open Note Manager"/>
+                    <Button Content="/teams" Click="OmnibarChip_Click" Tag="/teams" Style="{StaticResource OmnibarChipStyle}" ToolTip="Import Teams meetings, transcripts &amp; attendees" AutomationProperties.Name="Import Teams meetings, transcripts &amp; attendees"/>
+                    <Button Content="/kanban" Click="OmnibarChip_Click" Tag="/kanban" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Visual Kanban Board" AutomationProperties.Name="Open Visual Kanban Board"/>
+                    <Button Content="/hud" Click="OmnibarChip_Click" Tag="/hud" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Floating Meeting HUD" AutomationProperties.Name="Open Floating Meeting HUD"/>
+                    <Button Content="/scratchpad" Click="OmnibarChip_Click" Tag="/scratchpad" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Ghost Scratchpad" AutomationProperties.Name="Open Ghost Scratchpad"/>
+                    <Button Content="/snip" Click="OmnibarChip_Click" Tag="/snip" Style="{StaticResource OmnibarChipStyle}" ToolTip="Screenshot snip to note" AutomationProperties.Name="Screenshot snip to note"/>
+                    <Button Content="/clipboard" Click="OmnibarChip_Click" Tag="/clipboard" Style="{StaticResource OmnibarChipStyle}" ToolTip="Open Clipboard history" AutomationProperties.Name="Open Clipboard history"/>
                 </StackPanel>
             </ScrollViewer>
 
@@ -126,7 +132,7 @@
                                             <Setter Property="Background" Value="#26FFFFFF"/>
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="#0084ff"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -139,9 +145,9 @@
                     <DataTemplate>
                         <StackPanel>
                             <!-- Note Title -->
-                            <TextBlock Text="{Binding DisplayTitle}" Foreground="#ffffff" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Foreground="#ffffff" Text="{Binding DisplayTitle}"  FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <!-- Snippet Preview -->
-                            <TextBlock Text="{Binding Snippet}" Foreground="#a0a0a0" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Opacity="0.8"/>
+                            <TextBlock Foreground="#a0a0a0" Text="{Binding Snippet}"  FontSize="{StaticResource FontSizeS}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Opacity="0.8"/>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

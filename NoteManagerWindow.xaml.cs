@@ -97,7 +97,7 @@ namespace StickyNotes__
 
             var categories = DatabaseHelper.ListAllCategories().OrderBy(c => c == "General" ? "zzz" : c).ToList();
 
-            CategoryTabsPanel.Children.Add(BuildTab("All Notes", "#0084ff", null));
+            CategoryTabsPanel.Children.Add(BuildTab("All Notes", "#3b82f6", null));
             CategoryTabsPanel.Children.Add(BuildTab("★ Favorites", "#ffc107", "__favorites__"));
 
             foreach (var category in categories)
@@ -311,7 +311,7 @@ namespace StickyNotes__
                 AiChatPanel.Visibility = Visibility.Collapsed;
 
                 EditorTitleBox.Text = note.Title ?? "";
-                EditorFavoriteButton.Content = note.IsFavorite ? "★" : "☆";
+                EditorFavoriteButton.Content = note.IsFavorite ? "\uE735" : "\uE734";
                 EditorFavoriteButton.Foreground = note.IsFavorite ? new SolidColorBrush(Color.FromRgb(0xff, 0xc1, 0x07)) : new SolidColorBrush(Color.FromArgb(0x80, 0xff, 0xff, 0xff));
 
                 EmptyStateText.Text = "🔒 This note is secure.\nOpen it in its own window to unlock and view it.";
@@ -333,7 +333,7 @@ namespace StickyNotes__
             ChatHistoryPanel.Children.Clear();
 
             EditorTitleBox.Text = note.Title ?? "";
-            EditorFavoriteButton.Content = note.IsFavorite ? "★" : "☆";
+            EditorFavoriteButton.Content = note.IsFavorite ? "\uE735" : "\uE734";
             EditorFavoriteButton.Foreground = note.IsFavorite ? new SolidColorBrush(Color.FromRgb(0xff, 0xc1, 0x07)) : new SolidColorBrush(Color.FromArgb(0x80, 0xff, 0xff, 0xff));
 
             if (!string.IsNullOrEmpty(note.ImagePath) && File.Exists(note.ImagePath))
@@ -480,7 +480,7 @@ namespace StickyNotes__
             if (_currentNote == null) return;
             _currentNote.IsFavorite = !_currentNote.IsFavorite;
             DatabaseHelper.SetFavorite(_currentNote.Id, _currentNote.IsFavorite);
-            EditorFavoriteButton.Content = _currentNote.IsFavorite ? "★" : "☆";
+            EditorFavoriteButton.Content = _currentNote.IsFavorite ? "\uE735" : "\uE734";
             EditorFavoriteButton.Foreground = _currentNote.IsFavorite ? new SolidColorBrush(Color.FromRgb(0xff, 0xc1, 0x07)) : new SolidColorBrush(Color.FromArgb(0x80, 0xff, 0xff, 0xff));
             RefreshNotesList();
         }
@@ -778,7 +778,7 @@ namespace StickyNotes__
         {
             var border = new Border
             {
-                Background = isUser ? new SolidColorBrush(Color.FromRgb(0, 132, 255)) : new SolidColorBrush(Color.FromRgb(40, 40, 40)),
+                Background = isUser ? new SolidColorBrush(Color.FromRgb(59, 130, 246)) : new SolidColorBrush(Color.FromRgb(40, 40, 40)),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(10, 6, 10, 6),
                 Margin = new Thickness(0, 4, 0, 4),

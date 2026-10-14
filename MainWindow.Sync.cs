@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -142,6 +142,99 @@ namespace StickyNotes__
                     btn.IsEnabled = true;
                     btn.Content = "🔄";
                 }
+            }
+        }
+
+        private void SyncIconButton_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var menu = new ContextMenu();
+            var jItem = new MenuItem { Header = "🔄  Sync with JeffsNotes Server" };
+            jItem.Click += (s, args) => SyncIconButton_Click(sender, new RoutedEventArgs());
+            var oneDriveItem = new MenuItem { Header = "☁️  Sync Markdown Vault to OneDrive..." };
+            oneDriveItem.Click += (s, args) => SyncVaultToOneDrive();
+
+            menu.Items.Add(jItem);
+            menu.Items.Add(oneDriveItem);
+            menu.PlacementTarget = sender as UIElement;
+            menu.IsOpen = true;
+            e.Handled = true;
+        }
+
+        public async void SyncVaultToOneDrive()
+        {
+            try
+            {
+                var locations = OneDriveSyncHelper.DetectOneDriveLocations();
+                if (locations == null || locations.Count == 0)
+                {
+                    MessageBox.Show(
+                        "No OneDrive folders were detected on this machine.\n\n" +
+                        "If you are using a DoD CAC or Personal Microsoft account with OneDrive, please ensure the OneDrive sync client is running and syncing files locally.",
+                        "OneDrive Not Detected", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                if (locations.Count > 1)
+                {
+                    var menu = new ContextMenu();
+                    var header = new MenuItem { Header = "Select Target OneDrive Root:", IsEnabled = false, FontWeight = FontWeights.Bold };
+                    menu.Items.Add(header);
+                    menu.Items.Add(new Separator());
+
+                    foreach (var loc in locations)
+                    {
+                        var item = new MenuItem { Header = loc.DisplayLabel };
+                        string p = loc.Path;
+                        item.Click += async (s, args) => await PerformOneDriveSyncAsync(p);
+                        menu.Items.Add(item);
+                    }
+
+                    menu.PlacementTarget = this;
+                    menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Center;
+                    menu.IsOpen = true;
+                    return;
+                }
+
+                await PerformOneDriveSyncAsync(locations[0].Path);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("OneDrive sync error: " + ex.Message, "OneDrive Sync Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task PerformOneDriveSyncAsync(string oneDriveRoot)
+        {
+            ShowStatusToast("Syncing Markdown Vault to OneDrive...");
+            try
+            {
+                var (exportedNotes, copiedAttachments, targetDir) = await Task.Run(() =>
+                {
+                    return OneDriveSyncHelper.SyncToOneDriveVault(oneDriveRoot);
+                });
+
+                ShowStatusToast($"Exported {exportedNotes} notes to OneDrive!", 3500);
+
+                var confirm = MessageBox.Show(
+                    $"Successfully synced StickyNotes vault to OneDrive!\n\n" +
+                    $"• Notes exported: {exportedNotes} Markdown (.md) files\n" +
+                    $"• Attachments copied: {copiedAttachments}\n" +
+                    $"• Target directory:\n{targetDir}\n\n" +
+                    $"Would you like to open the OneDrive vault folder in File Explorer?",
+                    "OneDrive Vault Sync Complete", MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+                if (confirm == MessageBoxResult.Yes && Directory.Exists(targetDir))
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = targetDir,
+                        UseShellExecute = true
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to sync vault to OneDrive: " + ex.Message, "Sync Failed", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

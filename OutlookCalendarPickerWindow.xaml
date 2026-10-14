@@ -1,0 +1,145 @@
+<Window x:Class="StickyNotes__.OutlookCalendarPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:StickyNotes__"
+        Title="Outlook Calendar Meetings" Height="500" Width="440"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded">
+
+    <Border  BorderBrush="#383B82F6" BorderThickness="1" CornerRadius="10">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#F2061030" Offset="0"/>
+                <GradientStop Color="#F2030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="48"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <TextBlock Text="📅" FontSize="{StaticResource FontSizeL}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Foreground="#ffffff" Text="Today's Outlook Calendar (Local / CAC)"  FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Foreground="#aaaaaa" Grid.Column="1" Content="✕" Click="CloseButton_Click" ToolTip="Close"
+                        Width="32" Height="28" Margin="0,0,6,0" Background="Transparent" BorderThickness="0"
+                         FontSize="{StaticResource FontSizeS}" Cursor="Hand" AutomationProperties.Name="Close"/>
+            </Grid>
+
+            <!-- Content Area -->
+            <Grid Grid.Row="1" Margin="14,4,14,6">
+                <!-- Loading State -->
+                <TextBlock x:Name="LoadingText" Text="Reading meetings from desktop Outlook..."
+                           Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeM}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <!-- Empty State -->
+                <StackPanel x:Name="EmptyStatePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" Margin="20">
+                    <TextBlock Foreground="#dddddd" Text="No meetings found on today's Outlook calendar."  FontSize="12.5" TextAlignment="Center" Margin="0,0,0,10"/>
+                    <TextBlock Foreground="#88FFFFFF" Text="(Verified via local Outlook COM session)"  FontSize="10.5" TextAlignment="Center" Margin="0,0,0,14"/>
+                    <Button Content="✚ Create Blank Meeting Note" Click="CreateBlankMeeting_Click"
+                            Padding="12,6" Background="{DynamicResource AccentBrush}" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" HorizontalAlignment="Center" local:ButtonAssist.CornerRadius="6">
+                    </Button>
+                </StackPanel>
+
+                <!-- Meetings List -->
+                <ListBox x:Name="MeetingsListBox" Background="Transparent" BorderThickness="0" Visibility="Collapsed"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Padding" Value="0,0,0,8"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <ContentPresenter/>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border   BorderThickness="1" CornerRadius="8" Padding="12,10" Cursor="Hand"
+                                    MouseLeftButtonUp="MeetingCard_Click">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#14FFFFFF"/>
+                                        <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="#2AFFFFFF"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Subject -->
+                                    <TextBlock Foreground="#ffffff" Grid.Row="0" Grid.Column="0" Text="{Binding Subject}"  FontSize="13" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+
+                                    <!-- Time Badge -->
+                                    <Border Background="#223b82f6" Grid.Row="0" Grid.Column="1"  BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                                        <TextBlock Foreground="#99ccff" Text="{Binding TimeDisplay}"  FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold"/>
+                                    </Border>
+
+                                    <!-- Organizer / Location -->
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
+                                        <TextBlock Foreground="#aaaaaa" Text="👤 " FontSize="{StaticResource FontSizeXS}" />
+                                        <TextBlock Foreground="#aaaaaa" Text="{Binding Organizer}"  FontSize="10.5" Margin="0,0,12,0"/>
+                                        <TextBlock Foreground="#aaaaaa" Text="📍 " FontSize="{StaticResource FontSizeXS}"  Visibility="{Binding LocationVisibility}"/>
+                                        <TextBlock Foreground="#aaaaaa" Text="{Binding Location}"  FontSize="10.5" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
+                                    </StackPanel>
+
+                                    <!-- Attendees preview / Teams pill -->
+                                    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Border Background="#1f2a4d"  CornerRadius="4" Padding="6,2" Margin="0,0,6,0" Visibility="{Binding JoinUrlVisibility}">
+                                            <TextBlock Foreground="#93c5fd" Text="🔗 Teams Link"  FontSize="{StaticResource FontSizeXS}" FontWeight="Bold"/>
+                                        </Border>
+                                        <TextBlock Foreground="#88FFFFFF" Text="{Binding AttendeesSummary}"  FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- Bottom Action Footer -->
+            <Border Background="#0AFFFFFF" BorderBrush="#14FFFFFF" Grid.Row="2"   BorderThickness="0,1,0,0" Padding="14,8">
+                <Grid VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Foreground="#66FFFFFF" Grid.Column="0" Text="🔒 Zero cloud network call: read directly via local MAPI"  FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center"/>
+                    <Button Background="#33FFFFFF" Grid.Column="1" Content="Refresh" Click="RefreshButton_Click"
+                            Padding="12,4"  Foreground="White" BorderThickness="0" Cursor="Hand" FontSize="{StaticResource FontSizeS}" local:ButtonAssist.CornerRadius="4">
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

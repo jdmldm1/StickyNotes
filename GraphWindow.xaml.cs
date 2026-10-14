@@ -259,8 +259,8 @@ namespace StickyNotes__
             {
                 var pill = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(50, 0, 132, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(100, 0, 132, 255)),
+                    Background = new SolidColorBrush(Color.FromArgb(50, 59, 130, 246)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(100, 59, 130, 246)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(8, 2, 8, 2),
@@ -292,8 +292,8 @@ namespace StickyNotes__
                     {
                         bool isSelected = (string)b.Tag == _highlightedTag;
                         b.Background = isSelected
-                            ? new SolidColorBrush(Color.FromArgb(140, 0, 132, 255))
-                            : new SolidColorBrush(Color.FromArgb(50, 0, 132, 255));
+                            ? new SolidColorBrush(Color.FromArgb(140, 59, 130, 246))
+                            : new SolidColorBrush(Color.FromArgb(50, 59, 130, 246));
                     }
                 }
 

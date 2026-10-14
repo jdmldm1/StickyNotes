@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -524,6 +524,8 @@ namespace StickyNotes__
             public int expires_in { get; set; } = 900;
             public int interval { get; set; } = 5;
             public string message { get; set; } = "";
+            public string error { get; set; } = "";
+            public string error_description { get; set; } = "";
         }
 
         public class TokenResponse
@@ -544,21 +546,28 @@ namespace StickyNotes__
             {
                 var (loginBase, graphBase) = GetCloudEndpoints(env);
                 string endpoint = $"{loginBase}/{tenantId}/oauth2/v2.0/devicecode";
+
+                // Use delegated, pre-consented user scopes: User.Read Calendars.Read offline_access.
+                // Avoid OnlineMeetings.Read here as it requires tenant admin consent in many corporate tenants
+                // and causes Microsoft's device login web page to reject the code with "The code you entered has expired".
+                string scopes = env == MicrosoftCloudEnvironment.Commercial
+                    ? "User.Read Calendars.Read offline_access"
+                    : $"{graphBase}/User.Read {graphBase}/Calendars.Read offline_access";
+
                 var form = new Dictionary<string, string>
                 {
                     { "client_id", clientId },
-                    { "scope", $"{graphBase}/User.Read {graphBase}/Calendars.Read {graphBase}/OnlineMeetings.Read offline_access" }
+                    { "scope", scopes }
                 };
 
                 using var response = await _httpClient.PostAsync(endpoint, new FormUrlEncodedContent(form));
-                if (!response.IsSuccessStatusCode) return null;
-
                 string json = await response.Content.ReadAsStringAsync();
-                return JsonSerializer.Deserialize<DeviceCodeResponse>(json);
+                var result = JsonSerializer.Deserialize<DeviceCodeResponse>(json);
+                return result;
             }
-            catch
+            catch (Exception ex)
             {
-                return null;
+                return new DeviceCodeResponse { error = "network_error", error_description = ex.Message };
             }
         }
 
@@ -574,48 +583,58 @@ namespace StickyNotes__
             string endpoint = $"{loginBase}/{tenantId}/oauth2/v2.0/token";
             DateTime deadline = DateTime.Now.AddMinutes(15);
 
-            while (DateTime.Now < deadline && !cancellationToken.IsCancellationRequested)
+            try
             {
-                await Task.Delay(intervalSeconds * 1000, cancellationToken);
-                if (cancellationToken.IsCancellationRequested) break;
-
-                try
+                while (DateTime.Now < deadline && !cancellationToken.IsCancellationRequested)
                 {
-                    var form = new Dictionary<string, string>
-                    {
-                        { "grant_type", "urn:ietf:params:oauth:grant-type:device_code" },
-                        { "client_id", clientId },
-                        { "device_code", deviceCode }
-                    };
+                    await Task.Delay(intervalSeconds * 1000, cancellationToken);
+                    if (cancellationToken.IsCancellationRequested) break;
 
-                    using var response = await _httpClient.PostAsync(endpoint, new FormUrlEncodedContent(form), cancellationToken);
-                    string json = await response.Content.ReadAsStringAsync(cancellationToken);
-                    using var doc = JsonDocument.Parse(json);
-
-                    if (doc.RootElement.TryGetProperty("access_token", out var tokenProp))
+                    try
                     {
-                        return tokenProp.GetString();
+                        var form = new Dictionary<string, string>
+                        {
+                            { "grant_type", "urn:ietf:params:oauth:grant-type:device_code" },
+                            { "client_id", clientId },
+                            { "device_code", deviceCode }
+                        };
+
+                        using var response = await _httpClient.PostAsync(endpoint, new FormUrlEncodedContent(form), cancellationToken);
+                        string json = await response.Content.ReadAsStringAsync(cancellationToken);
+                        using var doc = JsonDocument.Parse(json);
+
+                        if (doc.RootElement.TryGetProperty("access_token", out var tokenProp))
+                        {
+                            return tokenProp.GetString();
+                        }
+
+                        if (doc.RootElement.TryGetProperty("error", out var errorProp))
+                        {
+                            string err = errorProp.GetString() ?? "";
+                            if (err == "authorization_pending")
+                            {
+                                continue;
+                            }
+                            if (err == "slow_down")
+                            {
+                                intervalSeconds += 5;
+                                continue;
+                            }
+
+                            break;
+                        }
                     }
-
-                    if (doc.RootElement.TryGetProperty("error", out var errorProp))
+                    catch (OperationCanceledException)
                     {
-                        string err = errorProp.GetString() ?? "";
-                        if (err == "authorization_pending")
-                        {
-                            continue;
-                        }
-                        if (err == "slow_down")
-                        {
-                            intervalSeconds += 5;
-                            continue;
-                        }
-
                         break;
                     }
+                    catch
+                    {
+                    }
                 }
-                catch
-                {
-                }
+            }
+            catch (OperationCanceledException)
+            {
             }
 
             return null;
@@ -630,32 +649,76 @@ namespace StickyNotes__
             try
             {
                 var (_, graphBase) = GetCloudEndpoints(env);
-                string url = $"{graphBase}/v1.0/me/calendar/events?$filter=isOnlineMeeting eq true&$select=id,subject,start,end,organizer,attendees,onlineMeeting,isOnlineMeeting&$orderby=start/dateTime desc&$top=15";
+
+                // Use calendarView to expand recurring events and retrieve all calendar appointments
+                // spanning from 14 days ago to 30 days into the future.
+                // Do NOT filter on isOnlineMeeting eq true, so standard calendar events & test appointments are included.
+                string startTimeUtc = DateTime.UtcNow.Date.AddDays(-14).ToString("yyyy-MM-ddTHH:mm:ssZ");
+                string endTimeUtc = DateTime.UtcNow.Date.AddDays(30).ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+                string url = $"{graphBase}/v1.0/me/calendarView?startDateTime={startTimeUtc}&endDateTime={endTimeUtc}&$select=id,subject,start,end,organizer,attendees,location,bodyPreview,onlineMeeting,isOnlineMeeting&$top=50";
+
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
 
                 using var response = await _httpClient.SendAsync(request);
-                if (!response.IsSuccessStatusCode) return meetings;
+                string json;
 
-                string json = await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                {
+                    json = await response.Content.ReadAsStringAsync();
+                }
+                else
+                {
+                    // Fallback to /me/events if calendarView returns an error
+                    string fallbackUrl = $"{graphBase}/v1.0/me/events?$select=id,subject,start,end,organizer,attendees,location,bodyPreview,onlineMeeting,isOnlineMeeting&$top=50";
+                    using var fallbackReq = new HttpRequestMessage(HttpMethod.Get, fallbackUrl);
+                    fallbackReq.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+
+                    using var fallbackResp = await _httpClient.SendAsync(fallbackReq);
+                    if (!fallbackResp.IsSuccessStatusCode)
+                    {
+                        return meetings;
+                    }
+                    json = await fallbackResp.Content.ReadAsStringAsync();
+                }
+
                 using var doc = JsonDocument.Parse(json);
 
                 if (doc.RootElement.TryGetProperty("value", out var eventsArray))
                 {
                     foreach (var ev in eventsArray.EnumerateArray())
                     {
+                        string subject = ev.TryGetProperty("subject", out var s) ? s.GetString() ?? "" : "";
+                        if (string.IsNullOrWhiteSpace(subject)) subject = "Calendar Event";
+
                         var meeting = new TeamsMeetingData
                         {
-                            Title = ev.TryGetProperty("subject", out var s) ? s.GetString() ?? "Teams Meeting" : "Teams Meeting"
+                            Title = subject
                         };
 
                         if (ev.TryGetProperty("start", out var startProp) && startProp.TryGetProperty("dateTime", out var startDt))
                         {
-                            if (DateTime.TryParse(startDt.GetString(), out var dt)) meeting.StartTime = dt;
+                            string startStr = startDt.GetString() ?? "";
+                            string tz = startProp.TryGetProperty("timeZone", out var tzProp) ? tzProp.GetString() ?? "" : "";
+                            if (DateTime.TryParse(startStr, out var dt))
+                            {
+                                meeting.StartTime = (tz.Equals("UTC", StringComparison.OrdinalIgnoreCase) || startStr.EndsWith("Z"))
+                                    ? DateTime.SpecifyKind(dt, DateTimeKind.Utc).ToLocalTime()
+                                    : dt;
+                            }
                         }
+
                         if (ev.TryGetProperty("end", out var endProp) && endProp.TryGetProperty("dateTime", out var endDt))
                         {
-                            if (DateTime.TryParse(endDt.GetString(), out var dt)) meeting.EndTime = dt;
+                            string endStr = endDt.GetString() ?? "";
+                            string tz = endProp.TryGetProperty("timeZone", out var tzProp) ? tzProp.GetString() ?? "" : "";
+                            if (DateTime.TryParse(endStr, out var dt))
+                            {
+                                meeting.EndTime = (tz.Equals("UTC", StringComparison.OrdinalIgnoreCase) || endStr.EndsWith("Z"))
+                                    ? DateTime.SpecifyKind(dt, DateTimeKind.Utc).ToLocalTime()
+                                    : dt;
+                            }
                         }
 
                         if (ev.TryGetProperty("organizer", out var org) && org.TryGetProperty("emailAddress", out var orgEmail))
@@ -673,23 +736,57 @@ namespace StickyNotes__
                                 {
                                     string name = ea.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                                     string address = ea.TryGetProperty("address", out var a) ? a.GetString() ?? "" : "";
-                                    meeting.Attendees.Add(string.IsNullOrEmpty(name) ? address : name);
+                                    string display = string.IsNullOrEmpty(name) ? address : name;
+                                    if (!string.IsNullOrEmpty(display) && !meeting.Attendees.Contains(display))
+                                    {
+                                        meeting.Attendees.Add(display);
+                                    }
                                 }
                             }
                         }
 
+                        // Check onlineMeeting object for Teams join URL
                         if (ev.TryGetProperty("onlineMeeting", out var om) && om.TryGetProperty("joinUrl", out var ju))
                         {
                             meeting.JoinUrl = ju.GetString() ?? "";
+                        }
+
+                        // Check location for Teams link if not already found
+                        if (string.IsNullOrEmpty(meeting.JoinUrl) && ev.TryGetProperty("location", out var loc) && loc.TryGetProperty("displayName", out var locName))
+                        {
+                            string locStr = locName.GetString() ?? "";
+                            var m = Regex.Match(locStr, @"https?://(?:[a-zA-Z0-9.-]+\.)?teams\.microsoft\.(?:us|com)/[^\s\)\>""\<\;]+|https?://teams\.apps\.mil/[^\s\)\>""\<\;]+");
+                            if (m.Success) meeting.JoinUrl = m.Value;
+                        }
+
+                        // Check bodyPreview for Teams link and note summary
+                        if (ev.TryGetProperty("bodyPreview", out var bp))
+                        {
+                            string preview = bp.GetString() ?? "";
+                            meeting.NotesSummary = preview;
+                            if (string.IsNullOrEmpty(meeting.JoinUrl))
+                            {
+                                var m = Regex.Match(preview, @"https?://(?:[a-zA-Z0-9.-]+\.)?teams\.microsoft\.(?:us|com)/[^\s\)\>""\<\;]+|https?://teams\.apps\.mil/[^\s\)\>""\<\;]+");
+                                if (m.Success) meeting.JoinUrl = m.Value;
+                            }
+                        }
+
+                        if ((meeting.JoinUrl != null && (meeting.JoinUrl.Contains("dod.teams.microsoft.us", StringComparison.OrdinalIgnoreCase) || meeting.JoinUrl.Contains(".mil", StringComparison.OrdinalIgnoreCase))) ||
+                            (meeting.Organizer != null && meeting.Organizer.Contains(".mil", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            meeting.IsDoD = true;
                         }
 
                         meetings.Add(meeting);
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"FetchCalendarMeetingsAsync error: {ex.Message}");
+            }
 
-            return meetings;
+            return meetings.OrderBy(m => m.StartTime).ToList();
         }
 
         #endregion

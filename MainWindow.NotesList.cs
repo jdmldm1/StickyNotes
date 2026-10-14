@@ -30,6 +30,11 @@ namespace StickyNotes__
         private bool _filterFavoritesOnly;
         private bool _filterHasTasksOnly;
         private bool _filterHasFilesOnly;
+        private bool _filterOpenTasksOnly;
+        private bool _filterUntaggedOnly;
+        private bool _filterCuiOnly;
+        private bool _filterTodayOnly;
+        private string? _selectedCategoryFilter;
         private string? _filterColor;
         private string _sortOrder = "date";
         private string _cardSize = "Medium";
@@ -179,7 +184,28 @@ namespace StickyNotes__
             return menu;
         }
         private static readonly Dictionary<string, bool> _expanderStates = new Dictionary<string, bool>();
+        private int _refreshVersion;
+        private List<NoteCardViewModel>? _lastViewModels;
+        private bool _reuseCachedViewModels;
+
         public void RefreshNotesList()
+        {
+            _ = RefreshNotesListAsync();
+        }
+
+        private async Task RefreshNotesListAsync()
+        {
+            try
+            {
+                await RefreshNotesListCoreAsync();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error(ex, "RefreshNotesList");
+            }
+        }
+
+        private async Task RefreshNotesListCoreAsync()
         {
             if (NotesListBox == null) return;
 
@@ -198,6 +224,10 @@ namespace StickyNotes__
             bool syntaxTasks = false;
             bool syntaxFavorites = false;
             bool syntaxFiles = false;
+            bool syntaxOpenTasks = false;
+            bool syntaxToday = false;
+            bool syntaxCui = false;
+            bool syntaxUntagged = false;
 
             if (!string.IsNullOrEmpty(rawSearch))
             {
@@ -225,6 +255,22 @@ namespace StickyNotes__
                     {
                         syntaxTasks = true;
                     }
+                    else if (token.Equals("is:open", StringComparison.OrdinalIgnoreCase) || token.Equals("has:open", StringComparison.OrdinalIgnoreCase))
+                    {
+                        syntaxOpenTasks = true;
+                    }
+                    else if (token.Equals("is:today", StringComparison.OrdinalIgnoreCase))
+                    {
+                        syntaxToday = true;
+                    }
+                    else if (token.Equals("is:cui", StringComparison.OrdinalIgnoreCase) || token.Equals("is:dod", StringComparison.OrdinalIgnoreCase) || token.Equals("has:cui", StringComparison.OrdinalIgnoreCase))
+                    {
+                        syntaxCui = true;
+                    }
+                    else if (token.Equals("is:untagged", StringComparison.OrdinalIgnoreCase) || token.Equals("is:inbox", StringComparison.OrdinalIgnoreCase))
+                    {
+                        syntaxUntagged = true;
+                    }
                     else if (token.Equals("is:fav", StringComparison.OrdinalIgnoreCase) || token.Equals("is:pinned", StringComparison.OrdinalIgnoreCase))
                     {
                         syntaxFavorites = true;
@@ -246,88 +292,144 @@ namespace StickyNotes__
             bool activeFavorites = syntaxFavorites || _filterFavoritesOnly;
             bool activeTasks = syntaxTasks || _filterHasTasksOnly;
             bool activeFiles = syntaxFiles || _filterHasFilesOnly;
+            bool activeOpenTasks = syntaxOpenTasks || _filterOpenTasksOnly;
+            bool activeToday = syntaxToday || _filterTodayOnly;
+            bool activeCui = syntaxCui || _filterCuiOnly;
+            bool activeUntagged = syntaxUntagged || _filterUntaggedOnly;
 
-            var notes = DatabaseHelper.ListNotes(
-                string.IsNullOrEmpty(effectiveSearch) ? null : effectiveSearch,
-                activeTag,
-                syntaxCategory
-            );
+            // Snapshot UI-thread state, then do the DB query / filtering / card-building off the UI thread.
+            string? selCategory = _selectedCategoryFilter;
+            bool showStale = _showOnlyStale;
+            DateTime? exactDate = _filterExactDate;
+            var selTags = _selectedTags.ToList();
+            bool matrixAll = _tagMatrixModeAll;
+            string cardSize = _cardSize;
+            int version = ++_refreshVersion;
 
-            var attachmentsMap = DatabaseHelper.GetAllNoteAttachmentsMap();
-
-            if (activeFavorites)
+            List<NoteCardViewModel> viewModels;
+            if (_reuseCachedViewModels && _lastViewModels != null)
             {
-                notes = notes.Where(n => n.IsFavorite).ToList();
+                // Only a group expand/collapse changed: skip the DB entirely.
+                viewModels = _lastViewModels;
             }
-
-            if (!string.IsNullOrEmpty(activeColor))
+            else
             {
-                notes = notes.Where(n => string.Equals(n.Color, activeColor, StringComparison.OrdinalIgnoreCase)).ToList();
-            }
-
-            if (activeTasks)
-            {
-                notes = notes.Where(n => n.PlainText.Contains("- [ ]") || n.PlainText.Contains("- [x]") || n.PlainText.Contains("- [X]")).ToList();
-            }
-
-            if (activeFiles)
-            {
-                notes = notes.Where(n => (attachmentsMap.TryGetValue(n.Id, out var atts) && atts.Count > 0) ||
-                                         n.PlainText.Contains("http://", StringComparison.OrdinalIgnoreCase) ||
-                                         n.PlainText.Contains("https://", StringComparison.OrdinalIgnoreCase)).ToList();
-            }
-
-            if (_showOnlyStale)
-            {
-                notes = notes.Where(IsStaleNote).ToList();
-            }
-
-            if (_filterExactDate.HasValue)
-            {
-                notes = notes.Where(n => n.UpdatedAt.Date == _filterExactDate.Value.Date).ToList();
-            }
-
-            var tagsMap = DatabaseHelper.GetAllNoteTagsMap();
-
-            if (_selectedTags.Count > 0)
-            {
-                if (_tagMatrixModeAll)
+                viewModels = await Task.Run(() =>
                 {
-                    notes = notes.Where(n => tagsMap.TryGetValue(n.Id, out var nt) && _selectedTags.All(st => nt.Contains(st, StringComparer.OrdinalIgnoreCase))).ToList();
-                }
-                else
-                {
-                    notes = notes.Where(n => tagsMap.TryGetValue(n.Id, out var nt) && _selectedTags.Any(st => nt.Contains(st, StringComparer.OrdinalIgnoreCase))).ToList();
-                }
+                    var notes = DatabaseHelper.ListNotes(
+                        string.IsNullOrEmpty(effectiveSearch) ? null : effectiveSearch,
+                        activeTag,
+                        syntaxCategory
+                    );
+
+                    var attachmentsMap = DatabaseHelper.GetAllNoteAttachmentsMap();
+                    var tagsMap = DatabaseHelper.GetAllNoteTagsMap();
+
+                    if (activeFavorites)
+                    {
+                        notes = notes.Where(n => n.IsFavorite).ToList();
+                    }
+
+                    if (!string.IsNullOrEmpty(activeColor))
+                    {
+                        notes = notes.Where(n => string.Equals(n.Color, activeColor, StringComparison.OrdinalIgnoreCase)).ToList();
+                    }
+
+                    if (activeTasks)
+                    {
+                        notes = notes.Where(n => n.PlainText.Contains("- [ ]") || n.PlainText.Contains("- [x]") || n.PlainText.Contains("- [X]")).ToList();
+                    }
+
+                    if (activeOpenTasks)
+                    {
+                        notes = notes.Where(n => n.PlainText.Contains("- [ ]") || n.PlainText.Contains("* [ ]")).ToList();
+                    }
+
+                    if (activeToday)
+                    {
+                        notes = notes.Where(n => n.UpdatedAt.Date == DateTime.Today).ToList();
+                    }
+
+                    if (activeCui)
+                    {
+                        notes = notes.Where(n => !string.IsNullOrEmpty(n.Classification) && !n.Classification.Equals("UNCLASSIFIED", StringComparison.OrdinalIgnoreCase)).ToList();
+                    }
+
+                    if (activeUntagged)
+                    {
+                        notes = notes.Where(n => (string.IsNullOrEmpty(n.Category) || n.Category == "General") && (!tagsMap.TryGetValue(n.Id, out var nt) || nt.Count == 0)).ToList();
+                    }
+
+                    if (!string.IsNullOrEmpty(selCategory))
+                    {
+                        notes = notes.Where(n => string.Equals(n.Category ?? "General", selCategory, StringComparison.OrdinalIgnoreCase)).ToList();
+                    }
+
+                    if (activeFiles)
+                    {
+                        notes = notes.Where(n => (attachmentsMap.TryGetValue(n.Id, out var atts) && atts.Count > 0) ||
+                                                 n.PlainText.Contains("http://", StringComparison.OrdinalIgnoreCase) ||
+                                                 n.PlainText.Contains("https://", StringComparison.OrdinalIgnoreCase)).ToList();
+                    }
+
+                    if (showStale)
+                    {
+                        notes = notes.Where(IsStaleNote).ToList();
+                    }
+
+                    if (exactDate.HasValue)
+                    {
+                        notes = notes.Where(n => n.UpdatedAt.Date == exactDate!.Value.Date).ToList();
+                    }
+
+                    if (selTags.Count > 0)
+                    {
+                        if (matrixAll)
+                        {
+                            notes = notes.Where(n => tagsMap.TryGetValue(n.Id, out var nt) && selTags.All(st => nt.Contains(st, StringComparer.OrdinalIgnoreCase))).ToList();
+                        }
+                        else
+                        {
+                            notes = notes.Where(n => tagsMap.TryGetValue(n.Id, out var nt) && selTags.Any(st => nt.Contains(st, StringComparer.OrdinalIgnoreCase))).ToList();
+                        }
+                    }
+
+                    var sortedNotes = notes.OrderByDescending(n => n.IsFavorite).ThenByDescending(n => n.UpdatedAt).ToList();
+
+                    var vms = sortedNotes.Select(n =>
+                    {
+                        string fullText = n.PlainText;
+                        List<string> tags = tagsMap.TryGetValue(n.Id, out var t) ? t : new List<string>();
+                        List<NoteAttachment> attachments = attachmentsMap.TryGetValue(n.Id, out var a) ? a : new List<NoteAttachment>();
+                        var vm = new NoteCardViewModel
+                        {
+                            Id = n.Id,
+                            Title = n.Title,
+                            Color = n.Color,
+                            Snippet = n.IsSecure ? "Protected — click to unlock" : BuildCardSnippet(fullText),
+                            FullPlainText = fullText,
+                            ImagePath = n.IsSecure ? null : n.ImagePath,
+                            Tags = tags,
+                            Category = n.Category ?? "General",
+                            IsFavorite = n.IsFavorite,
+                            IsSecure = n.IsSecure,
+                            UpdatedAt = n.UpdatedAt,
+                            CardSize = cardSize,
+                            Attachments = n.IsSecure ? new List<NoteAttachment>() : attachments,
+                            HasLikelyLink = !n.IsSecure && (fullText.Contains("http://", StringComparison.OrdinalIgnoreCase) || fullText.Contains("https://", StringComparison.OrdinalIgnoreCase)),
+                            Classification = n.Classification,
+                            ActiveSearchQuery = effectiveSearch
+                        };
+                        vm.InitComputedProperties();
+                        return vm;
+                    }).ToList();
+                        return vms;
+                });
+
+                if (version != _refreshVersion) return; // a newer refresh superseded this one
+                _lastViewModels = viewModels;
             }
-
-            var sortedNotes = notes.OrderByDescending(n => n.IsFavorite).ThenByDescending(n => n.UpdatedAt).ToList();
-
-            var viewModels = sortedNotes.Select(n =>
-            {
-                string fullText = n.PlainText;
-                List<string> tags = tagsMap.TryGetValue(n.Id, out var t) ? t : new List<string>();
-                List<NoteAttachment> attachments = attachmentsMap.TryGetValue(n.Id, out var a) ? a : new List<NoteAttachment>();
-                var vm = new NoteCardViewModel
-                {
-                    Id = n.Id,
-                    Title = n.Title,
-                    Color = n.Color,
-                    Snippet = n.IsSecure ? "Protected — click to unlock" : BuildCardSnippet(fullText),
-                    FullPlainText = fullText,
-                    ImagePath = n.IsSecure ? null : n.ImagePath,
-                    Tags = tags,
-                    Category = n.Category ?? "General",
-                    IsFavorite = n.IsFavorite,
-                    IsSecure = n.IsSecure,
-                    UpdatedAt = n.UpdatedAt,
-                    CardSize = _cardSize,
-                    Attachments = n.IsSecure ? new List<NoteAttachment>() : attachments,
-                    HasLikelyLink = !n.IsSecure && (fullText.Contains("http://", StringComparison.OrdinalIgnoreCase) || fullText.Contains("https://", StringComparison.OrdinalIgnoreCase))
-                };
-                vm.InitComputedProperties();
-                return vm;
-            }).ToList();
+            _reuseCachedViewModels = false;
 
             if (ClearSearchButton != null)
             {
@@ -359,7 +461,7 @@ namespace StickyNotes__
                 if (doneTasks.Count > 0)
                     taskRows.AddRange(BuildTaskGroupRows("✓ Completed", doneBrush, doneTasks, "__tasks_completed__"));
 
-                NotesListBox.ItemsSource = taskRows;
+                SetNotesListItems(taskRows);
                 UpdateExpandCollapseAllButtonLabel();
                 return;
             }
@@ -443,8 +545,47 @@ namespace StickyNotes__
                     rows.AddRange(BuildGroupRows("🗄 Older", OlderBrush, olderItems, "__timeline_older__"));
             }
 
-            NotesListBox.ItemsSource = rows;
+            SetNotesListItems(rows);
             UpdateExpandCollapseAllButtonLabel();
+            RefreshNavigationDrawer();
+        }
+
+        private void SetNotesListItems(List<object> rows)
+        {
+            UpdateEmptyState(rows.Count == 0);
+            var sv = FindDescendant<ScrollViewer>(NotesListBox);
+            double offset = sv?.VerticalOffset ?? 0;
+            NotesListBox.ItemsSource = rows;
+            if (sv != null && offset > 0)
+            {
+                // Replacing ItemsSource resets scrolling; put the user back where they were.
+                Dispatcher.BeginInvoke(new Action(() => sv.ScrollToVerticalOffset(offset)), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+        }
+
+        private void UpdateEmptyState(bool isEmpty)
+        {
+            if (EmptyStatePanel == null) return;
+            EmptyStatePanel.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
+            if (!isEmpty) return;
+            bool searching = !string.IsNullOrWhiteSpace(SearchTextBox?.Text);
+            EmptyStateTitle.Text = searching ? "No matching notes" : "No notes yet";
+            EmptyStateHint.Text = searching
+                ? "Try a different search or clear the filters"
+                : "Win+Alt+N  new note\nCtrl+K  search and commands\nF1  keyboard shortcuts";
+        }
+
+        private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+        {
+            int n = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < n; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is T t) return t;
+                var found = FindDescendant<T>(child);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private List<object> BuildGroupRows(string headerTitle, Brush accentBrush, List<NoteCardViewModel> items,
@@ -477,8 +618,14 @@ namespace StickyNotes__
         private void GroupHeader_Click(object sender, MouseButtonEventArgs e)
         {
             if (sender is not FrameworkElement fe || fe.DataContext is not NoteGroupHeaderViewModel vm) return;
+            ToggleGroup(vm);
+        }
+
+        private void ToggleGroup(NoteGroupHeaderViewModel vm)
+        {
             bool currentlyExpanded = !_expanderStates.ContainsKey(vm.ExpanderKey) || _expanderStates[vm.ExpanderKey];
             _expanderStates[vm.ExpanderKey] = !currentlyExpanded;
+            _reuseCachedViewModels = true;
             RefreshNotesList();
         }
 
@@ -598,6 +745,11 @@ namespace StickyNotes__
             _filterFavoritesOnly = false;
             _filterHasTasksOnly = false;
             _filterHasFilesOnly = false;
+            _filterOpenTasksOnly = false;
+            _filterUntaggedOnly = false;
+            _filterCuiOnly = false;
+            _filterTodayOnly = false;
+            _selectedCategoryFilter = null;
             _showOnlyStale = false;
             if (SearchTextBox != null) SearchTextBox.Text = "";
             UpdateFilterChipStyles();
@@ -611,9 +763,37 @@ namespace StickyNotes__
             RefreshNotesList();
         }
 
+        private void FilterTodayButton_Click(object sender, RoutedEventArgs e)
+        {
+            _filterTodayOnly = !_filterTodayOnly;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+        }
+
+        private void FilterOpenTasksButton_Click(object sender, RoutedEventArgs e)
+        {
+            _filterOpenTasksOnly = !_filterOpenTasksOnly;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+        }
+
         private void FilterTasksButton_Click(object sender, RoutedEventArgs e)
         {
             _filterHasTasksOnly = !_filterHasTasksOnly;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+        }
+
+        private void FilterCuiButton_Click(object sender, RoutedEventArgs e)
+        {
+            _filterCuiOnly = !_filterCuiOnly;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+        }
+
+        private void FilterUntaggedButton_Click(object sender, RoutedEventArgs e)
+        {
+            _filterUntaggedOnly = !_filterUntaggedOnly;
             UpdateFilterChipStyles();
             RefreshNotesList();
         }
@@ -699,12 +879,14 @@ namespace StickyNotes__
         {
             if (FilterAllButton == null) return;
 
-            var activeBrush = new SolidColorBrush(Color.FromRgb(0, 132, 255));
-            var inactiveBrush = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+            var activeBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+            var inactiveBrush = Brushes.Transparent;
             var activeFg = Brushes.White;
             var inactiveFg = new SolidColorBrush(Color.FromRgb(170, 170, 170));
 
             bool anyFilter = _filterFavoritesOnly || _filterHasTasksOnly || _filterHasFilesOnly ||
+                             _filterOpenTasksOnly || _filterUntaggedOnly || _filterCuiOnly || _filterTodayOnly ||
+                             !string.IsNullOrEmpty(_selectedCategoryFilter) ||
                              !string.IsNullOrEmpty(_filterColor) || !string.IsNullOrEmpty(_selectedTagFilter) ||
                              _selectedTags.Count > 0 || _filterExactDate.HasValue || _showOnlyStale;
 
@@ -717,10 +899,34 @@ namespace StickyNotes__
                 FilterFavoritesButton.Foreground = _filterFavoritesOnly ? activeFg : inactiveFg;
             }
 
+            if (FilterTodayButton != null)
+            {
+                FilterTodayButton.Background = _filterTodayOnly ? activeBrush : inactiveBrush;
+                FilterTodayButton.Foreground = _filterTodayOnly ? activeFg : inactiveFg;
+            }
+
+            if (FilterOpenTasksButton != null)
+            {
+                FilterOpenTasksButton.Background = _filterOpenTasksOnly ? activeBrush : inactiveBrush;
+                FilterOpenTasksButton.Foreground = _filterOpenTasksOnly ? activeFg : inactiveFg;
+            }
+
             if (FilterTasksButton != null)
             {
                 FilterTasksButton.Background = _filterHasTasksOnly ? activeBrush : inactiveBrush;
                 FilterTasksButton.Foreground = _filterHasTasksOnly ? activeFg : inactiveFg;
+            }
+
+            if (FilterCuiButton != null)
+            {
+                FilterCuiButton.Background = _filterCuiOnly ? activeBrush : inactiveBrush;
+                FilterCuiButton.Foreground = _filterCuiOnly ? activeFg : inactiveFg;
+            }
+
+            if (FilterUntaggedButton != null)
+            {
+                FilterUntaggedButton.Background = _filterUntaggedOnly ? activeBrush : inactiveBrush;
+                FilterUntaggedButton.Foreground = _filterUntaggedOnly ? activeFg : inactiveFg;
             }
 
             if (FilterFilesButton != null)
@@ -733,7 +939,7 @@ namespace StickyNotes__
             {
                 FilterColorButton.Background = !string.IsNullOrEmpty(_filterColor) ? activeBrush : inactiveBrush;
                 FilterColorButton.Foreground = !string.IsNullOrEmpty(_filterColor) ? activeFg : inactiveFg;
-                FilterColorButton.Content = string.IsNullOrEmpty(_filterColor) ? "🎨 Color ▾" : $"🎨 {_filterColor} ▾";
+                FilterColorButton.ToolTip = string.IsNullOrEmpty(_filterColor) ? "Filter by color" : $"Color: {_filterColor}";
             }
 
             if (FilterTagsButton != null)
@@ -742,11 +948,346 @@ namespace StickyNotes__
                 FilterTagsButton.Background = hasTags ? activeBrush : inactiveBrush;
                 FilterTagsButton.Foreground = hasTags ? activeFg : inactiveFg;
                 if (_selectedTags.Count > 0)
-                    FilterTagsButton.Content = $"🏷️ Tags ({_selectedTags.Count}) ▾";
+                    FilterTagsButton.ToolTip = $"Tags ({_selectedTags.Count} selected)";
                 else if (!string.IsNullOrEmpty(_selectedTagFilter))
-                    FilterTagsButton.Content = $"🏷️ #{_selectedTagFilter} ▾";
+                    FilterTagsButton.ToolTip = $"Tag: #{_selectedTagFilter}";
                 else
-                    FilterTagsButton.Content = "🏷️ Tags ▾";
+                    FilterTagsButton.ToolTip = "Filter by tag";
+            }
+        }
+
+        private void CategoryDrawerButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (CategoryDrawerBorder == null) return;
+            bool isVisible = CategoryDrawerBorder.Visibility == Visibility.Visible;
+            CategoryDrawerBorder.Visibility = isVisible ? Visibility.Collapsed : Visibility.Visible;
+            if (!isVisible)
+            {
+                RefreshNavigationDrawer();
+            }
+        }
+
+        public void RefreshNavigationDrawer()
+        {
+            if (CategoryDrawerBorder == null || CategoryDrawerBorder.Visibility != Visibility.Visible) return;
+
+            try
+            {
+                var allNotes = DatabaseHelper.ListNotes();
+                var tagsMap = DatabaseHelper.GetAllNoteTagsMap();
+
+                int totalCount = allNotes.Count;
+                int todayCount = allNotes.Count(n => n.UpdatedAt.Date == DateTime.Today);
+                int openTasksCount = allNotes.Count(n => n.PlainText.Contains("- [ ]") || n.PlainText.Contains("* [ ]"));
+                int cuiCount = allNotes.Count(n => !string.IsNullOrEmpty(n.Classification) && !n.Classification.Equals("UNCLASSIFIED", StringComparison.OrdinalIgnoreCase));
+                int untaggedCount = allNotes.Count(n => (string.IsNullOrEmpty(n.Category) || n.Category == "General") && (!tagsMap.TryGetValue(n.Id, out var nt) || nt.Count == 0));
+
+                if (NavDrawerAllCount != null) NavDrawerAllCount.Text = totalCount.ToString();
+                if (NavDrawerTodayCount != null) NavDrawerTodayCount.Text = todayCount.ToString();
+                if (NavDrawerOpenTasksCount != null) NavDrawerOpenTasksCount.Text = openTasksCount.ToString();
+                if (NavDrawerCuiCount != null) NavDrawerCuiCount.Text = cuiCount.ToString();
+                if (NavDrawerUntaggedCount != null) NavDrawerUntaggedCount.Text = untaggedCount.ToString();
+
+                if (NavDrawerCategoriesPanel != null)
+                {
+                    NavDrawerCategoriesPanel.Children.Clear();
+                    var categories = DatabaseHelper.ListAllCategories();
+                    var catCounts = allNotes.GroupBy(n => n.Category ?? "General", StringComparer.OrdinalIgnoreCase)
+                                            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var cat in categories)
+                    {
+                        int count = catCounts.TryGetValue(cat, out int c) ? c : 0;
+                        var catBrush = GetCategoryColorBrush(cat);
+
+                        var btn = new Button
+                        {
+                            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                            Padding = new Thickness(6, 4, 6, 4),
+                            Margin = new Thickness(0, 0, 0, 2),
+                            Background = string.Equals(_selectedCategoryFilter, cat, StringComparison.OrdinalIgnoreCase)
+                                ? new SolidColorBrush(Color.FromArgb(0x28, 0x00, 0x84, 0xff))
+                                : Brushes.Transparent,
+                            BorderThickness = new Thickness(0),
+                            Cursor = Cursors.Hand,
+                            AllowDrop = true,
+                            ToolTip = $"Filter '{cat}' notes (or drop note card here to move)"
+                        };
+                        var style = new Style(typeof(Border));
+                        style.Setters.Add(new Setter(Border.CornerRadiusProperty, new CornerRadius(4)));
+                        btn.Resources.Add(typeof(Border), style);
+
+                        var grid = new Grid { Width = 116 };
+                        var leftSp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+                        leftSp.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = catBrush, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
+                        leftSp.Children.Add(new TextBlock { Text = cat, Foreground = Brushes.White, FontSize = 9.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 80, VerticalAlignment = VerticalAlignment.Center });
+                        grid.Children.Add(leftSp);
+
+                        var countTb = new TextBlock
+                        {
+                            Text = count.ToString(),
+                            Foreground = new SolidColorBrush(Color.FromArgb(0x88, 0xff, 0xff, 0xff)),
+                            FontSize = 8.5,
+                            HorizontalAlignment = HorizontalAlignment.Right,
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+                        grid.Children.Add(countTb);
+
+                        btn.Content = grid;
+
+                        string capturedCat = cat;
+                        btn.Click += (s, e) =>
+                        {
+                            if (string.Equals(_selectedCategoryFilter, capturedCat, StringComparison.OrdinalIgnoreCase))
+                                _selectedCategoryFilter = null;
+                            else
+                                _selectedCategoryFilter = capturedCat;
+                            UpdateFilterChipStyles();
+                            RefreshNotesList();
+                            RefreshNavigationDrawer();
+                        };
+
+                        btn.DragOver += (s, de) =>
+                        {
+                            if (de.Data.GetDataPresent("StickyNoteCard"))
+                            {
+                                de.Effects = DragDropEffects.Move;
+                                de.Handled = true;
+                            }
+                        };
+
+                        btn.Drop += (s, de) =>
+                        {
+                            if (de.Data.GetDataPresent("StickyNoteCard") && de.Data.GetData("StickyNoteCard") is NoteCardViewModel noteVm)
+                            {
+                                var note = DatabaseHelper.GetNote(noteVm.Id);
+                                if (note != null)
+                                {
+                                    note.Category = capturedCat;
+                                    DatabaseHelper.UpdateNote(note);
+                                    RefreshNotesList();
+                                    RefreshNavigationDrawer();
+                                    ShowStatusToast($"Moved \"{note.Title}\" to {capturedCat}");
+                                }
+                                de.Handled = true;
+                            }
+                        };
+
+                        btn.ContextMenu = CreateCategoryContextMenu(capturedCat, () =>
+                        {
+                            RefreshNotesList();
+                            RefreshNavigationDrawer();
+                        });
+
+                        NavDrawerCategoriesPanel.Children.Add(btn);
+                    }
+                }
+            }
+            catch {}
+        }
+
+        private void NavDrawer_All_Click(object sender, RoutedEventArgs e)
+        {
+            _selectedCategoryFilter = null;
+            _filterTodayOnly = false;
+            _filterOpenTasksOnly = false;
+            _filterCuiOnly = false;
+            _filterUntaggedOnly = false;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+            RefreshNavigationDrawer();
+        }
+
+        private void NavDrawer_Today_Click(object sender, RoutedEventArgs e)
+        {
+            _selectedCategoryFilter = null;
+            _filterTodayOnly = true;
+            _filterOpenTasksOnly = false;
+            _filterCuiOnly = false;
+            _filterUntaggedOnly = false;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+            RefreshNavigationDrawer();
+        }
+
+        private void NavDrawer_OpenTasks_Click(object sender, RoutedEventArgs e)
+        {
+            _selectedCategoryFilter = null;
+            _filterTodayOnly = false;
+            _filterOpenTasksOnly = true;
+            _filterCuiOnly = false;
+            _filterUntaggedOnly = false;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+            RefreshNavigationDrawer();
+        }
+
+        private void NavDrawer_Cui_Click(object sender, RoutedEventArgs e)
+        {
+            _selectedCategoryFilter = null;
+            _filterTodayOnly = false;
+            _filterOpenTasksOnly = false;
+            _filterCuiOnly = true;
+            _filterUntaggedOnly = false;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+            RefreshNavigationDrawer();
+        }
+
+        private void NavDrawer_Untagged_Click(object sender, RoutedEventArgs e)
+        {
+            _selectedCategoryFilter = null;
+            _filterTodayOnly = false;
+            _filterOpenTasksOnly = false;
+            _filterCuiOnly = false;
+            _filterUntaggedOnly = true;
+            UpdateFilterChipStyles();
+            RefreshNotesList();
+            RefreshNavigationDrawer();
+        }
+
+        private void NavDrawer_NewCategory_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new InputDialog("Enter new category name:", "New Category") { Owner = this };
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.Answer))
+            {
+                string catName = dialog.Answer.Trim();
+                _selectedCategoryFilter = catName;
+                RefreshNavigationDrawer();
+                ShowStatusToast($"Category \"{catName}\" created");
+            }
+        }
+
+        private void QuickLookFromCard_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is int noteId)
+            {
+                QuickLookWindow.ShowForNoteId(this, noteId);
+            }
+            e.Handled = true;
+        }
+
+        public void OpenQuickLookForSelectedNote()
+        {
+            if (NotesListBox?.SelectedItem is NoteCardViewModel vm)
+            {
+                QuickLookWindow.ShowForViewModel(this, vm);
+            }
+        }
+
+        private void NotesListBox_DragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            }
+        }
+
+        private void NotesListBox_Drop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                if (files != null && files.Length > 0)
+                {
+                    HandleDroppedFiles(files);
+                    e.Handled = true;
+                }
+            }
+        }
+
+        private void HandleDroppedFiles(string[] files)
+        {
+            int importedCount = 0;
+            foreach (var file in files)
+            {
+                if (!File.Exists(file)) continue;
+
+                if (OutlookMsgParser.CanParse(file))
+                {
+                    try
+                    {
+                        var msg = OutlookMsgParser.Parse(file);
+                        string title = !string.IsNullOrWhiteSpace(msg.Subject) ? msg.Subject : System.IO.Path.GetFileNameWithoutExtension(file);
+
+                        var sb = new StringBuilder();
+                        sb.AppendLine($"# 📧 {title}");
+                        if (!string.IsNullOrEmpty(msg.From)) sb.AppendLine($"👤 **From**: {msg.From}");
+                        if (!string.IsNullOrEmpty(msg.To)) sb.AppendLine($"👥 **To**: {msg.To}");
+                        if (msg.Date.HasValue) sb.AppendLine($"📅 **Date**: {msg.Date.Value:g}");
+                        sb.AppendLine();
+                        sb.AppendLine("### 💬 Body");
+                        sb.AppendLine(msg.Body);
+
+                        var doc = new FlowDocument
+                        {
+                            Foreground = Brushes.White,
+                            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif")
+                        };
+                        foreach (var line in sb.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
+                        {
+                            if (line.StartsWith("# "))
+                                doc.Blocks.Add(new Paragraph(new Run(line.Substring(2))) { FontWeight = FontWeights.Bold, FontSize = 16, Margin = new Thickness(0, 0, 0, 4) });
+                            else if (line.StartsWith("### "))
+                                doc.Blocks.Add(new Paragraph(new Run(line.Substring(4))) { FontWeight = FontWeights.Bold, FontSize = 13, Margin = new Thickness(0, 6, 0, 2) });
+                            else
+                                doc.Blocks.Add(new Paragraph(new Run(line)) { Margin = new Thickness(0, 0, 0, 1) });
+                        }
+                        var range = new TextRange(doc.ContentStart, doc.ContentEnd);
+                        string xamlContent = NoteContentHelper.SaveRange(range);
+
+                        int noteId = DatabaseHelper.CreateNote(title, xamlContent, null, null, "blue");
+                        var note = DatabaseHelper.GetNote(noteId);
+                        if (note != null)
+                        {
+                            note.Category = "Outlook";
+                            string textToCheck = (msg.Subject + " " + msg.Body).ToUpperInvariant();
+                            if (textToCheck.Contains("CUI") || textToCheck.Contains("CONTROLLED UNCLASSIFIED"))
+                                note.Classification = "CUI";
+                            else if (textToCheck.Contains("SECRET"))
+                                note.Classification = "SECRET";
+                            DatabaseHelper.UpdateNote(note);
+                        }
+
+                        DatabaseHelper.AddTagToNote(noteId, "outlook");
+                        DatabaseHelper.AddTagToNote(noteId, "email");
+
+                        foreach (var attPath in msg.AttachmentFilePaths)
+                        {
+                            if (File.Exists(attPath))
+                            {
+                                DatabaseHelper.AddAttachment(noteId, attPath);
+                            }
+                        }
+
+                        importedCount++;
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowStatusToast($"Error importing {System.IO.Path.GetFileName(file)}: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    try
+                    {
+                        string fileName = System.IO.Path.GetFileName(file);
+                        string title = $"File - {fileName}";
+                        int noteId = DatabaseHelper.CreateNote(title, $"Imported file: {fileName}", null, null, "yellow");
+                        DatabaseHelper.AddAttachment(noteId, file);
+                        DatabaseHelper.AddTagToNote(noteId, "file");
+                        importedCount++;
+                    }
+                    catch {}
+                }
+            }
+
+            if (importedCount > 0)
+            {
+                RefreshNotesList();
+                RefreshNavigationDrawer();
+                ShowStatusToast($"Imported {importedCount} item{(importedCount == 1 ? "" : "s")}");
             }
         }
 
@@ -794,11 +1335,19 @@ namespace StickyNotes__
         private Point _dragStartPoint;
         private void NoteCard_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ClickCount == 2 && sender is Border border && border.DataContext is NoteCardViewModel vm)
+            if (sender is Border border && border.DataContext is NoteCardViewModel vm)
             {
-                OpenNoteWindow(vm.Id);
-                e.Handled = true;
-                return;
+                if (NotesListBox != null)
+                {
+                    NotesListBox.SelectedItem = vm;
+                }
+
+                if (e.ClickCount == 2)
+                {
+                    OpenNoteWindow(vm.Id);
+                    e.Handled = true;
+                    return;
+                }
             }
 
             _dragStartPoint = e.GetPosition(null);
@@ -970,34 +1519,16 @@ namespace StickyNotes__
         {
             if (sender is Button btn && btn.Tag is int id)
             {
-                var ans = MessageBox.Show("Are you sure you want to delete this note?", "Delete Note", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (ans == MessageBoxResult.Yes)
-                {
-                    var note = DatabaseHelper.GetNote(id);
-                    if (note != null && !string.IsNullOrEmpty(note.ImagePath) && File.Exists(note.ImagePath))
-                    {
-                        try { File.Delete(note.ImagePath); } catch {}
-                    }
-
-                    DatabaseHelper.DeleteNote(id);
-
-                    if (_openNoteWindows.TryGetValue(id, out NoteWindow? noteWindow))
-                    {
-                        noteWindow.Close();
-                    }
-
-                    RefreshNotesList();
-                    RefreshTagsFilter();
-                }
+                DeleteNoteWithUndo(id);
             }
         }
         private void SortCategoryButton_Click(object sender, RoutedEventArgs e)
         {
             _sortOrder = "category";
-            SortCategoryButton.Background = new SolidColorBrush(Color.FromRgb(0, 132, 255));
+            SortCategoryButton.Background = new SolidColorBrush(Color.FromRgb(59, 130, 246));
             SortCategoryButton.Foreground = Brushes.White;
 
-            SortDateButton.Background = new SolidColorBrush(Color.FromArgb(32, 255, 255, 255));
+            SortDateButton.Background = Brushes.Transparent;
             SortDateButton.Foreground = new SolidColorBrush(Color.FromRgb(136, 136, 136));
 
             ExpandCollapseAllButton.Visibility = Visibility.Visible;
@@ -1008,10 +1539,10 @@ namespace StickyNotes__
         private void SortDateButton_Click(object sender, RoutedEventArgs e)
         {
             _sortOrder = "date";
-            SortDateButton.Background = new SolidColorBrush(Color.FromRgb(0, 132, 255));
+            SortDateButton.Background = new SolidColorBrush(Color.FromRgb(59, 130, 246));
             SortDateButton.Foreground = Brushes.White;
 
-            SortCategoryButton.Background = new SolidColorBrush(Color.FromArgb(32, 255, 255, 255));
+            SortCategoryButton.Background = Brushes.Transparent;
             SortCategoryButton.Foreground = new SolidColorBrush(Color.FromRgb(136, 136, 136));
 
             ExpandCollapseAllButton.Visibility = Visibility.Visible;
@@ -1044,7 +1575,9 @@ namespace StickyNotes__
         {
             var keys = GetAllGroupKeys();
             bool anyCollapsed = keys.Any(key => _expanderStates.TryGetValue(key, out var expanded) && !expanded);
-            ExpandCollapseAllButton.Content = anyCollapsed ? "Expand All" : "Collapse All";
+            // E70D = chevron down (expand), E70E = chevron up (collapse)
+            ExpandCollapseAllButton.Content = anyCollapsed ? "\uE70D" : "\uE70E";
+            ExpandCollapseAllButton.ToolTip = anyCollapsed ? "Expand all groups" : "Collapse all groups";
         }
         private void ExpandCollapseAllButton_Click(object sender, RoutedEventArgs e)
         {
@@ -1076,8 +1609,8 @@ namespace StickyNotes__
             }
             catch { }
 
-            var active = new SolidColorBrush(Color.FromRgb(0, 132, 255));
-            var inactive = new SolidColorBrush(Color.FromArgb(32, 255, 255, 255));
+            var active = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+            var inactive = Brushes.Transparent;
             var activeFg = Brushes.White;
             var inactiveFg = new SolidColorBrush(Color.FromRgb(136, 136, 136));
 
@@ -1186,24 +1719,7 @@ namespace StickyNotes__
         {
             if (sender is MenuItem item && item.Tag is int noteId)
             {
-                var res = MessageBox.Show("Are you sure you want to delete this note?", "Delete Note", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (res == MessageBoxResult.Yes)
-                {
-                    if (_openNoteWindows.TryGetValue(noteId, out var openWnd))
-                    {
-                        openWnd.Close();
-                    }
-
-                    var note = DatabaseHelper.GetNote(noteId);
-                    if (note != null && !string.IsNullOrEmpty(note.ImagePath) && File.Exists(note.ImagePath))
-                    {
-                        try { File.Delete(note.ImagePath); } catch {}
-                    }
-
-                    DatabaseHelper.DeleteNote(noteId);
-                    RefreshNotesList();
-                    RefreshTagsFilter();
-                }
+                DeleteNoteWithUndo(noteId);
             }
         }
         private void ChangeColorFromCard_Click(object sender, RoutedEventArgs e)
@@ -1379,11 +1895,26 @@ namespace StickyNotes__
             RecentNotesBar.Visibility = renderedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        // The chip strips hide their scrollbar; the mouse wheel scrolls them sideways instead.
+        private void HorizontalStrip_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (sender is ScrollViewer sv && sv.ScrollableWidth > 0)
+            {
+                sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta);
+                e.Handled = true;
+            }
+        }
+
         private void HeatmapToggleButton_Click(object sender, RoutedEventArgs e)
         {
             if (HeatmapContainer == null) return;
             bool isVisible = HeatmapContainer.Visibility == Visibility.Visible;
             HeatmapContainer.Visibility = isVisible ? Visibility.Collapsed : Visibility.Visible;
+            if (!isVisible)
+            {
+                HeatmapContainer.Opacity = 0;
+                HeatmapContainer.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, TimeSpan.FromMilliseconds(220)));
+            }
             SettingsService.Current.ShowHeatmap = !isVisible;
             SettingsService.Save(SettingsService.Current);
 
@@ -1905,7 +2436,8 @@ namespace StickyNotes__
         public Action? OnAddClick { get; set; }
         public string AddTooltip { get; set; } = "Add new note";
         public Visibility AddButtonVisibility => OnAddClick != null ? Visibility.Visible : Visibility.Collapsed;
-        public string ChevronGlyph => IsExpanded ? "▾" : "▸";
+        // Segoe Fluent Icons: E70D = chevron down, E76C = chevron right
+        public string ChevronGlyph => IsExpanded ? "\uE70D" : "\uE76C";
     }
 
     public class NotesRowTemplateSelector : DataTemplateSelector
@@ -1948,6 +2480,12 @@ namespace StickyNotes__
 
         public List<NoteAttachment> Attachments { get; set; } = new List<NoteAttachment>();
         public bool HasLikelyLink { get; set; }
+        public string? Classification { get; set; }
+        public string ActiveSearchQuery { get; set; } = "";
+
+        public Visibility ClassificationVisibility => !string.IsNullOrEmpty(Classification) ? Visibility.Visible : Visibility.Collapsed;
+        public string ClassificationBadgeText => (Classification ?? "").ToUpperInvariant();
+        public Brush ClassificationBrush { get; private set; } = Brushes.Transparent;
 
         public Visibility SnippetVisibility => CardSize == "Small" ? Visibility.Collapsed : Visibility.Visible;
         public Visibility TagsRowVisibility => CardSize == "Small" ? Visibility.Collapsed : Visibility.Visible;
@@ -1963,6 +2501,9 @@ namespace StickyNotes__
 
         public int TotalTasks { get; private set; }
         public int CompletedTasks { get; private set; }
+        public int OpenTasksCount => Math.Max(0, TotalTasks - CompletedTasks);
+        public bool HasOpenTasks => OpenTasksCount > 0;
+        public bool IsUntagged => Tags == null || Tags.Count == 0;
         public double TaskProgressPercentage { get; private set; }
         public string TaskStatsText { get; private set; } = "";
         public Visibility TaskProgressVisibility => (CardSize != "Small" && TotalTasks > 0) ? Visibility.Visible : Visibility.Collapsed;
@@ -1976,7 +2517,8 @@ namespace StickyNotes__
             return brush;
         }
 
-        public string FavoriteIcon => IsFavorite ? "★" : "☆";
+        // Segoe Fluent Icons / MDL2 glyphs (the templates set FontFamily to the IconFont resource): E735 = filled star, E734 = outline star
+        public string FavoriteIcon => IsFavorite ? "\uE735" : "\uE734";
         public Brush FavoriteBrush => IsFavorite ? FavoriteOnBrush : FavoriteOffBrush;
         public string FavoriteToolTip => IsFavorite ? "Unpin favorite" : "Mark as favorite";
 
@@ -1986,9 +2528,25 @@ namespace StickyNotes__
             DateText = FormatDate(UpdatedAt);
             TagsList = Tags.Count > 0 ? string.Join("  ", Tags.Select(t => $"#{t}")) : "";
 
+            if (!string.IsNullOrEmpty(Classification))
+            {
+                string c = Classification.ToUpperInvariant();
+                string hex = c.Contains("CUI") ? "#5C2D91" : (c.Contains("SECRET") ? "#C8102E" : (c.Contains("CONFIDENTIAL") ? "#0033A0" : "#007A3D"));
+                try
+                {
+                    var b = (Brush)new BrushConverter().ConvertFromString(hex)!;
+                    b.Freeze();
+                    ClassificationBrush = b;
+                }
+                catch
+                {
+                    ClassificationBrush = Brushes.DarkSlateBlue;
+                }
+            }
+
             bool hasAttachments = Attachments.Count > 0;
             QuickOpenVisibility = (hasAttachments || HasLikelyLink) ? Visibility.Visible : Visibility.Collapsed;
-            QuickOpenIcon = (hasAttachments ? "📎" : "🔗") + "️";
+            QuickOpenIcon = hasAttachments ? "\uE723" : "\uE71B"; // paperclip / link
             if (Attachments.Count == 1 && !HasLikelyLink) QuickOpenToolTip = $"Open {Attachments[0].FileName}";
             else if (Attachments.Count > 1 && !HasLikelyLink) QuickOpenToolTip = $"Open ({Attachments.Count} files)";
             else if (Attachments.Count == 0 && HasLikelyLink) QuickOpenToolTip = "Open link";
@@ -2074,7 +2632,9 @@ namespace StickyNotes__
                    ext.Equals(".bmp", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static readonly Dictionary<string, BitmapImage> ThumbnailCache = new Dictionary<string, BitmapImage>();
+        // Bound with IsAsync=True, so this is hit from thread-pool threads: keep it concurrent and bounded.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, BitmapImage> ThumbnailCache = new();
+        private const int ThumbnailCacheLimit = 300;
 
         public BitmapImage? ThumbnailSource
         {
@@ -2098,6 +2658,7 @@ namespace StickyNotes__
                     bitmap.UriSource = new Uri(path);
                     bitmap.EndInit();
                     bitmap.Freeze();
+                    if (ThumbnailCache.Count >= ThumbnailCacheLimit) ThumbnailCache.Clear();
                     ThumbnailCache[cacheKey] = bitmap;
                     return bitmap;
                 }
@@ -2137,6 +2698,25 @@ namespace StickyNotes__
 
         public Brush CardBackground => CardBrushes.bg;
         public Brush CardHeaderBrush => CardBrushes.border;
+
+        // Same hue as the header brush at ~55% alpha so the colored outline reads as an accent, not a frame.
+        private static readonly Dictionary<string, Brush> SoftBorderCache = new();
+        public Brush CardBorderBrush
+        {
+            get
+            {
+                if (SoftBorderCache.TryGetValue(Color, out var cached)) return cached;
+                Brush src = CardBrushes.border;
+                Brush soft = src;
+                if (src is SolidColorBrush scb)
+                {
+                    soft = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x8C, scb.Color.R, scb.Color.G, scb.Color.B));
+                    soft.Freeze();
+                }
+                SoftBorderCache[Color] = soft;
+                return soft;
+            }
+        }
         public Brush CardTextBrush => CardBrushes.text;
     }
 }

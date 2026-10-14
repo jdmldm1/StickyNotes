@@ -32,7 +32,7 @@ namespace StickyNotes__
                 if (trimmed.StartsWith("# "))
                 {
                     var p = new Paragraph { Margin = new Thickness(0, 10, 0, 5) };
-                    var run = new Run(trimmed.Substring(2)) { FontSize = 18, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0, 132, 255)) };
+                    var run = new Run(trimmed.Substring(2)) { FontSize = 18, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(59, 130, 246)) };
                     p.Inlines.Add(run);
                     doc.Blocks.Add(p);
                 }
@@ -83,7 +83,7 @@ namespace StickyNotes__
                 else if (trimmed.StartsWith("- ") || trimmed.StartsWith("* "))
                 {
                     var p = new Paragraph { Margin = new Thickness(15, 2, 0, 2) };
-                    p.Inlines.Add(new Run("•  ") { Foreground = new SolidColorBrush(Color.FromRgb(0, 132, 255)), FontWeight = FontWeights.Bold });
+                    p.Inlines.Add(new Run("•  ") { Foreground = new SolidColorBrush(Color.FromRgb(59, 130, 246)), FontWeight = FontWeights.Bold });
                     foreach (var inline in ParseInlineRuns(trimmed.Substring(2)))
                         p.Inlines.Add(inline);
                     doc.Blocks.Add(p);

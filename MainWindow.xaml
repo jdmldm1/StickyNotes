@@ -14,58 +14,24 @@
     <Window.Resources>
         <DataTemplate x:Key="NoteCardTemplate">
             <Border x:Name="CardBorder" CornerRadius="8" BorderThickness="1" Cursor="Hand"
-                    Background="{Binding CardBackground}"
                     PreviewMouseLeftButtonDown="NoteCard_PreviewMouseLeftButtonDown"
                     MouseMove="NoteCard_MouseMove"
-                    ContextMenuOpening="CardBorder_ContextMenuOpening"
-                    RenderTransformOrigin="0.5,0.5">
-                <Border.RenderTransform>
-                    <ScaleTransform ScaleX="1.0" ScaleY="1.0"/>
-                </Border.RenderTransform>
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Color="Black" Opacity="0.15"/>
-                </Border.Effect>
+                    ContextMenuOpening="CardBorder_ContextMenuOpening">
+                <!-- No per-card DropShadowEffect / scale animation: both force software re-rasterisation of every visible card on hover and while scrolling. Hover is shown with the border color instead. -->
                 <Border.Style>
                     <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="{Binding CardHeaderBrush}"/>
-                        <Setter Property="Margin" Value="0,0,0,14"/>
+                        <Setter Property="Background" Value="{Binding CardBackground}"/>
+                        <Setter Property="BorderBrush" Value="{Binding CardBorderBrush}"/>
+                        <Setter Property="Margin" Value="0,0,0,10"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding CardSize}" Value="Small">
-                                <Setter Property="Margin" Value="0,0,0,8"/>
+                                <Setter Property="Margin" Value="0,0,0,6"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding CardSize}" Value="Large">
-                                <Setter Property="Margin" Value="0,0,0,18"/>
+                                <Setter Property="Margin" Value="0,0,0,14"/>
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)"
-                                                             To="1.025" Duration="0:0:0.15" DecelerationRatio="0.8"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)"
-                                                             To="1.025" Duration="0:0:0.15" DecelerationRatio="0.8"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="Effect.(DropShadowEffect.BlurRadius)"
-                                                             To="10" Duration="0:0:0.15"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="Effect.(DropShadowEffect.Opacity)"
-                                                             To="0.3" Duration="0:0:0.15"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)"
-                                                             To="1.0" Duration="0:0:0.15" AccelerationRatio="0.8"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)"
-                                                             To="1.0" Duration="0:0:0.15" AccelerationRatio="0.8"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="Effect.(DropShadowEffect.BlurRadius)"
-                                                             To="4" Duration="0:0:0.15"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="Effect.(DropShadowEffect.Opacity)"
-                                                             To="0.15" Duration="0:0:0.15"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.ExitActions>
-                                <Setter Property="BorderBrush" Value="#0084ff"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -99,86 +65,108 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Note Title -->
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding DisplayTitle}"
-                               Foreground="{Binding CardTextBrush}" FontWeight="Bold" TextTrimming="CharacterEllipsis">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="13"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding CardSize}" Value="Small">
-                                        <Setter Property="FontSize" Value="12"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding CardSize}" Value="Large">
-                                        <Setter Property="FontSize" Value="14.5"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <!-- Note Title & Classification Badge -->
+                    <DockPanel Grid.Row="0" Grid.Column="0" LastChildFill="True">
+                        <!-- Classification Badge (DoD / CUI) -->
+                        <Border DockPanel.Dock="Right" Background="{Binding ClassificationBrush}" CornerRadius="3" Padding="4,1" Margin="4,0,4,0"
+                                Visibility="{Binding ClassificationVisibility}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ClassificationBadgeText}" Foreground="#ffffff" FontSize="9" FontWeight="Bold"/>
+                        </Border>
+
+                        <TextBlock local:SearchHighlightHelper.SourceText="{Binding DisplayTitle}"
+                                   local:SearchHighlightHelper.HighlightText="{Binding ActiveSearchQuery}"
+                                   Foreground="{Binding CardTextBrush}" FontWeight="Bold" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontSize" Value="13"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CardSize}" Value="Small">
+                                            <Setter Property="FontSize" Value="{StaticResource FontSizeM}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CardSize}" Value="Large">
+                                            <Setter Property="FontSize" Value="14.5"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
 
                     <!-- Favorite/Pin toggle — always visible so favorited notes are easy to spot at a glance -->
                     <Button Grid.Row="0" Grid.Column="1" Click="FavoriteButton_Click" Tag="{Binding Id}" ToolTip="{Binding FavoriteToolTip}"
                             Background="Transparent" BorderThickness="0" Foreground="{Binding FavoriteBrush}"
-                            Width="22" Height="22" FontSize="14" Cursor="Hand" Margin="0,0,4,0" VerticalAlignment="Center">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="11"/>
-                            </Style>
-                        </Button.Resources>
-                        <TextBlock Text="{Binding FavoriteIcon}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            Width="22" Height="22" FontSize="{StaticResource FontSizeL}" Cursor="Hand" Margin="0,0,4,0" VerticalAlignment="Center" local:ButtonAssist.CornerRadius="11">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="{Binding FavoriteIcon}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
                     <!-- Quick Open (URL / Attachment) — always visible when applicable -->
                     <Button Grid.Row="0" Grid.Column="2" Click="QuickOpenButton_Click" ToolTip="{Binding QuickOpenToolTip}"
                             Visibility="{Binding QuickOpenVisibility}"
-                            Background="#26FFFFFF" BorderThickness="0" Foreground="#ffffff"
-                            Width="22" Height="22" FontSize="11" Cursor="Hand" Margin="0,0,6,0" VerticalAlignment="Center">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="11"/>
-                            </Style>
-                        </Button.Resources>
-                        <TextBlock Text="{Binding QuickOpenIcon}" FontSize="12" FontFamily="Segoe UI Emoji" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                             BorderThickness="0" Background="#26FFFFFF" Foreground="#ffffff"
+                            Width="22" Height="22" FontSize="{StaticResource FontSizeS}" Cursor="Hand" Margin="0,0,6,0" VerticalAlignment="Center" local:ButtonAssist.CornerRadius="11">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="{Binding QuickOpenIcon}" FontSize="{StaticResource FontSizeM}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
                     <!-- Hover Action Icons Panel -->
-                    <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- Sits over the bottom row (date/tags) on hover so the title row keeps its full width -->
+                    <StackPanel Grid.Row="4" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#EE161616">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Setter Property="Opacity" Value="0"/>
+                                <Setter Property="IsHitTestVisible" Value="False"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Setter Property="IsHitTestVisible" Value="True"/>
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.1"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.ExitActions>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
+
+                        <!-- Quick Look Preview -->
+                        <Button FontFamily="{StaticResource IconFont}" Content="&#xE7B3;" Click="QuickLookFromCard_Click" Tag="{Binding Id}" ToolTip="Quick Look Preview (Space)"
+                                Background="Transparent" BorderThickness="0" Foreground="#e0e0e0"
+                                Width="20" Height="20" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" Margin="0,0,3,0" Style="{StaticResource NoteIconButtonStyle}" AutomationProperties.Name="Quick Look Preview (Space)"/>
                         
                         <!-- Color palette menu trigger -->
-                        <Button Content="🎨" Click="ColorPaletteFromCard_Click" Tag="{Binding Id}" ToolTip="Change Color"
-                                Background="Transparent" BorderThickness="0" Foreground="#e0e0e0" 
-                                Width="20" Height="20" FontSize="10" Cursor="Hand" Margin="0,0,3,0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                        <Button FontFamily="{StaticResource IconFont}" Content="&#xE790;" Click="ColorPaletteFromCard_Click" Tag="{Binding Id}" ToolTip="Change Color"
+                                Background="Transparent" BorderThickness="0" Foreground="#e0e0e0"
+                                Width="20" Height="20" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" Margin="0,0,3,0" Style="{StaticResource NoteIconButtonStyle}" AutomationProperties.Name="Change Color"/>
 
                         <!-- Move to Category -->
-                        <Button Content="📁" Click="CategoryFromCard_Click" Tag="{Binding Id}" ToolTip="Move to Category"
-                                Background="Transparent" BorderThickness="0" Foreground="#e0e0e0" 
-                                Width="20" Height="20" FontSize="10" Cursor="Hand" Margin="0,0,3,0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                        <Button FontFamily="{StaticResource IconFont}" Content="&#xE8B7;" Click="CategoryFromCard_Click" Tag="{Binding Id}" ToolTip="Move to Category"
+                                Background="Transparent" BorderThickness="0" Foreground="#e0e0e0"
+                                Width="20" Height="20" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" Margin="0,0,3,0" Style="{StaticResource NoteIconButtonStyle}" AutomationProperties.Name="Move to Category"/>
 
                         <!-- Delete note -->
-                        <Button Content="✕" Click="DeleteCardButton_Click" Tag="{Binding Id}" ToolTip="Delete Note"
-                                Background="Transparent" BorderThickness="0" Foreground="#ff5252" 
-                                Width="20" Height="20" FontSize="10" Cursor="Hand" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                        <Button FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="DeleteCardButton_Click" Tag="{Binding Id}" ToolTip="Delete Note"
+                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource DangerBrush}" 
+                                Width="20" Height="20" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" Style="{StaticResource NoteIconButtonStyle}" AutomationProperties.Name="Delete Note"/>
                     </StackPanel>
 
-                    <!-- Text Snippet (single line, since the title already shows the note's first line) -->
-                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding Snippet}"
+                    <!-- Text Snippet with Search Highlighting -->
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4"
+                               local:SearchHighlightHelper.SourceText="{Binding Snippet}"
+                               local:SearchHighlightHelper.HighlightText="{Binding ActiveSearchQuery}"
                                Foreground="{Binding CardTextBrush}" Margin="0,4,0,0"
                                Visibility="{Binding SnippetVisibility}"
-                               TextTrimming="CharacterEllipsis" Opacity="0.8">
+                               TextTrimming="CharacterEllipsis" Opacity="0.72" LineHeight="17" LineStackingStrategy="BlockLineHeight">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="FontSize" Value="{StaticResource FontSizeM}"/>
                                 <Setter Property="TextWrapping" Value="NoWrap"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding CardSize}" Value="Large">
@@ -197,12 +185,12 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{Binding TaskStatsText}" Foreground="{Binding CardTextBrush}" FontSize="10.5" Opacity="0.75" Margin="0,0,0,4"/>
-                        <ProgressBar Grid.Row="1" Height="4" Value="{Binding TaskProgressPercentage, Mode=OneWay}" Maximum="100" BorderThickness="0" Background="#33FFFFFF" Foreground="#0084ff"/>
+                        <ProgressBar Grid.Row="1" Height="4" Value="{Binding TaskProgressPercentage, Mode=OneWay}" Maximum="100" BorderThickness="0" Background="{DynamicResource StrokeBrush}" Foreground="{DynamicResource AccentBrush}"/>
                     </Grid>
 
                     <Border Grid.Row="3" Grid.ColumnSpan="4" MaxHeight="60" CornerRadius="4" ClipToBounds="True" 
                             Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="{Binding ImageVisibility}">
-                        <Image Source="{Binding ThumbnailSource}" Stretch="Uniform"/>
+                        <Image Source="{Binding ThumbnailSource, IsAsync=True}" Stretch="Uniform"/>
                     </Border>
 
                     <Grid Grid.Row="4" Grid.ColumnSpan="4" Margin="0,8,0,0">
@@ -220,21 +208,16 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{Binding DataContext.CardHeaderBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                BorderThickness="1" Background="#16ffffff" CornerRadius="8" Padding="6,2,4,2" Margin="0,0,4,4"
+                                        <Border BorderBrush="{Binding DataContext.CardBorderBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                BorderThickness="1"  CornerRadius="8" Padding="6,2,4,2" Margin="0,0,4,4" Background="#16ffffff"
                                                 ContextMenuOpening="TagBorder_ContextMenuOpening">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock FontSize="9" Foreground="#ffffff" FontWeight="SemiBold" VerticalAlignment="Center">
+                                                <TextBlock Foreground="#ffffff" FontSize="{StaticResource FontSizeXS}"  FontWeight="SemiBold" VerticalAlignment="Center">
                                                     <Run Text="#"/><Run Text="{Binding Mode=OneWay}"/>
                                                 </TextBlock>
                                                 <Button Click="RemoveTagButton_Click" Tag="{Binding Mode=OneWay}"
-                                                        Background="Transparent" BorderThickness="0" Foreground="#ddffffff" 
-                                                        Width="12" Height="12" FontSize="8" Cursor="Hand" Margin="4,0,0,0" VerticalAlignment="Center">
-                                                    <Button.Resources>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="CornerRadius" Value="6"/>
-                                                        </Style>
-                                                    </Button.Resources>
+                                                        Background="Transparent" BorderThickness="0" Foreground="#ddffffff"
+                                                        Width="12" Height="12" FontSize="9" Cursor="Hand" Margin="4,0,0,0" VerticalAlignment="Center" local:ButtonAssist.CornerRadius="6">
                                                     <TextBlock Text="×" Margin="0,-2,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
                                                 </Button>
                                             </StackPanel>
@@ -244,18 +227,13 @@
                             </ItemsControl>
 
                             <Button Content="+" Click="QuickAddTagButton_Click" Tag="{Binding Id}" ToolTip="Quick add tag"
-                                    Width="18" Height="18" Padding="0" FontSize="10" Margin="0,0,4,4"
-                                    Background="#22ffffff" Foreground="#bbbbbb" BorderThickness="0" Cursor="Hand">
-                                <Button.Resources>
-                                    <Style TargetType="Border">
-                                        <Setter Property="CornerRadius" Value="9"/>
-                                    </Style>
-                                </Button.Resources>
+                                    Width="18" Height="18" Padding="0" FontSize="{StaticResource FontSizeXS}" Margin="0,0,4,4"
+                                      BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="9" Background="#22ffffff" Foreground="#bbbbbb" AutomationProperties.Name="Quick add tag">
                             </Button>
                         </WrapPanel>
 
                         <TextBlock Grid.Column="1" Text="{Binding DateText}" Foreground="{Binding CardTextBrush}"
-                                   FontSize="9" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                   FontSize="{StaticResource FontSizeXS}" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
                     </Grid>
                 </Grid>
             </Border>
@@ -265,8 +243,8 @@
              A plain data row (not an Expander) so it can sit inline in a single flat, virtualizing ListBox
              alongside note cards - collapsing a group simply omits its card rows from the bound list. -->
         <DataTemplate x:Key="NoteGroupHeaderTemplate">
-            <Border Background="#12FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="8"
-                    Padding="10,8" Margin="0,3,0,8" Cursor="Hand"
+            <Border Background="Transparent" BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1" CornerRadius="0"
+                    Padding="4,6,4,7" Margin="0,6,0,8" Cursor="Hand"
                     AllowDrop="True"
                     DragOver="GroupHeader_DragOver"
                     Drop="GroupHeader_Drop"
@@ -282,22 +260,22 @@
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0">
-                        <TextBlock Text="{Binding ChevronGlyph}" Foreground="#99FFFFFF" FontSize="9"
+                        <TextBlock FontFamily="{StaticResource IconFont}" Foreground="#99FFFFFF" Text="{Binding ChevronGlyph}"  FontSize="{StaticResource FontSizeXS}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
 
                     <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{Binding AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
 
-                    <TextBlock Grid.Column="2" Text="{Binding Title}" Foreground="White" FontWeight="SemiBold" FontSize="12"
+                    <TextBlock Grid.Column="2" Text="{Binding Title}" Foreground="White" FontWeight="SemiBold" FontSize="{StaticResource FontSizeM}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
 
                     <Border Grid.Column="3" Background="{Binding PillBackground}" CornerRadius="8" Padding="7,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Count}" Foreground="{Binding AccentBrush}" FontSize="10" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding Count}" Foreground="{Binding AccentBrush}" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold"/>
                     </Border>
 
-                    <Button Grid.Column="4" Content="➕" ToolTip="{Binding AddTooltip}" Visibility="{Binding AddButtonVisibility}"
+                    <Button Grid.Column="4" FontFamily="{StaticResource IconFont}" Content="&#xE710;" ToolTip="{Binding AddTooltip}" Visibility="{Binding AddButtonVisibility}"
                             Click="GroupHeaderAdd_Click"
-                            Background="Transparent" BorderThickness="0" Foreground="{Binding AccentBrush}" FontSize="10"
+                            Background="Transparent" BorderThickness="0" Foreground="{Binding AccentBrush}" FontSize="{StaticResource FontSizeXS}"
                             Cursor="Hand" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -305,8 +283,8 @@
 
         <!-- Ultra-compact single-line list row template -->
         <DataTemplate x:Key="NoteListItemTemplate">
-            <Border x:Name="CardBorder" CornerRadius="6" BorderThickness="1" BorderBrush="#14FFFFFF"
-                    Background="#14FFFFFF" Cursor="Hand" Margin="0,0,0,4" Padding="8,5"
+            <Border BorderBrush="#14FFFFFF" x:Name="CardBorder" CornerRadius="6" BorderThickness="1" 
+                     Cursor="Hand" Margin="0,0,0,4" Padding="8,5" Background="#14FFFFFF"
                     PreviewMouseLeftButtonDown="NoteCard_PreviewMouseLeftButtonDown"
                     MouseMove="NoteCard_MouseMove"
                     ContextMenuOpening="CardBorder_ContextMenuOpening">
@@ -315,7 +293,7 @@
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Background" Value="#2AFFFFFF"/>
-                                <Setter Property="BorderBrush" Value="#0084ff"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -333,33 +311,41 @@
                     <!-- Color Dot -->
                     <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding CardHeaderBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
 
-                    <!-- Title -->
-                    <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" Foreground="{Binding CardTextBrush}"
-                               FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <!-- Title & Classification Badge -->
+                    <DockPanel Grid.Column="1" LastChildFill="True" VerticalAlignment="Center">
+                        <Border DockPanel.Dock="Right" Background="{Binding ClassificationBrush}" CornerRadius="3" Padding="3,1" Margin="4,0,4,0"
+                                Visibility="{Binding ClassificationVisibility}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ClassificationBadgeText}" Foreground="#ffffff" FontSize="9" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock local:SearchHighlightHelper.SourceText="{Binding DisplayTitle}"
+                                   local:SearchHighlightHelper.HighlightText="{Binding ActiveSearchQuery}"
+                                   Foreground="{Binding CardTextBrush}"
+                                   FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    </DockPanel>
 
                     <!-- Indicators (tasks, attachments/links) -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,4,0">
-                        <TextBlock Text="☑" Foreground="#0084ff" FontSize="10.5" Margin="0,0,4,0" ToolTip="{Binding TaskStatsText}"
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE73A;" Foreground="{DynamicResource AccentBrush}" FontSize="10.5" Margin="0,0,4,0" ToolTip="{Binding TaskStatsText}"
                                    Visibility="{Binding TaskProgressVisibility}"/>
-                        <TextBlock Text="{Binding QuickOpenIcon}" FontSize="10.5" Foreground="#aaaaaa" Margin="0,0,4,0" ToolTip="{Binding QuickOpenToolTip}"
+                        <TextBlock Foreground="#aaaaaa" FontFamily="{StaticResource IconFont}" Text="{Binding QuickOpenIcon}" FontSize="10.5"  Margin="0,0,4,0" ToolTip="{Binding QuickOpenToolTip}"
                                    Visibility="{Binding QuickOpenVisibility}"/>
                     </StackPanel>
 
                     <!-- Date Text -->
-                    <TextBlock Grid.Column="3" Text="{Binding DateText}" Foreground="#66ffffff" FontSize="9.5"
+                    <TextBlock Grid.Column="3" Text="{Binding DateText}" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}"
                                VerticalAlignment="Center" Margin="2,0,4,0"/>
 
                     <!-- Star Favorite Button -->
                     <Button Grid.Column="4" Click="FavoriteButton_Click" Tag="{Binding Id}" ToolTip="{Binding FavoriteToolTip}"
                             Background="Transparent" BorderThickness="0" Foreground="{Binding FavoriteBrush}"
-                            Width="20" Height="20" FontSize="11" Cursor="Hand" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding FavoriteIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            Width="20" Height="20" FontSize="{StaticResource FontSizeS}" Cursor="Hand" VerticalAlignment="Center">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="{Binding FavoriteIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
                     <!-- Delete Button on Hover -->
-                    <Button Grid.Column="5" Content="✕" Click="DeleteCardButton_Click" Tag="{Binding Id}" ToolTip="Delete Note"
-                            Background="Transparent" BorderThickness="0" Foreground="#ff5252"
-                            Width="18" Height="18" FontSize="9.5" Cursor="Hand" VerticalAlignment="Center" Margin="2,0,0,0">
+                    <Button Grid.Column="5" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="DeleteCardButton_Click" Tag="{Binding Id}" ToolTip="Delete Note"
+                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource DangerBrush}"
+                            Width="18" Height="18" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" VerticalAlignment="Center" Margin="2,0,0,0" AutomationProperties.Name="Delete Note">
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -377,8 +363,8 @@
 
         <!-- High-density multi-column table row template -->
         <DataTemplate x:Key="NoteTableRowTemplate">
-            <Border x:Name="CardBorder" CornerRadius="4" BorderThickness="1" BorderBrush="#14FFFFFF"
-                    Background="#10FFFFFF" Cursor="Hand" Margin="0,0,0,3" Padding="7,4"
+            <Border BorderBrush="#14FFFFFF" x:Name="CardBorder" CornerRadius="4" BorderThickness="1" 
+                     Cursor="Hand" Margin="0,0,0,3" Padding="7,4" Background="#10FFFFFF"
                     PreviewMouseLeftButtonDown="NoteCard_PreviewMouseLeftButtonDown"
                     MouseMove="NoteCard_MouseMove"
                     ContextMenuOpening="CardBorder_ContextMenuOpening">
@@ -387,7 +373,7 @@
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Background" Value="#25FFFFFF"/>
-                                <Setter Property="BorderBrush" Value="#0084ff"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -405,37 +391,46 @@
 
                     <Ellipse Grid.Column="0" Width="7" Height="7" Fill="{Binding CardHeaderBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
 
-                    <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" Foreground="{Binding CardTextBrush}"
-                               FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <!-- Title & Classification -->
+                    <DockPanel Grid.Column="1" LastChildFill="True" VerticalAlignment="Center" Margin="0,0,6,0">
+                        <Border DockPanel.Dock="Right" Background="{Binding ClassificationBrush}" CornerRadius="3" Padding="3,1" Margin="2,0,2,0"
+                                Visibility="{Binding ClassificationVisibility}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ClassificationBadgeText}" Foreground="#ffffff" FontSize="9" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock local:SearchHighlightHelper.SourceText="{Binding DisplayTitle}"
+                                   local:SearchHighlightHelper.HighlightText="{Binding ActiveSearchQuery}"
+                                   Foreground="{Binding CardTextBrush}"
+                                   FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    </DockPanel>
 
                     <!-- Category Pill -->
-                    <Border Grid.Column="2" Background="#18FFFFFF" CornerRadius="4" Padding="5,1" Margin="0,0,5,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Category}" Foreground="#88FFFFFF" FontSize="9" TextTrimming="CharacterEllipsis" MaxWidth="70"/>
+                    <Border Background="#18FFFFFF" Grid.Column="2"  CornerRadius="4" Padding="5,1" Margin="0,0,5,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Category}" Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" TextTrimming="CharacterEllipsis" MaxWidth="70"/>
                     </Border>
 
                     <!-- Tasks Badge -->
-                    <Border Grid.Column="3" Background="#1A0084FF" CornerRadius="4" Padding="4,1" Margin="0,0,5,0" VerticalAlignment="Center"
+                    <Border Background="#1A3b82f6" Grid.Column="3"  CornerRadius="4" Padding="4,1" Margin="0,0,5,0" VerticalAlignment="Center"
                             Visibility="{Binding TaskProgressVisibility}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="☑ " FontSize="9" Foreground="#0084ff"/>
-                            <TextBlock Text="{Binding TaskStatsText}" FontSize="8.5" Foreground="#99FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="60"/>
+                            <TextBlock Text="☑ " FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock Foreground="#99FFFFFF" Text="{Binding TaskStatsText}" FontSize="{StaticResource FontSizeXS}"  TextTrimming="CharacterEllipsis" MaxWidth="60"/>
                         </StackPanel>
                     </Border>
 
                     <!-- Date -->
-                    <TextBlock Grid.Column="4" Text="{Binding DateText}" Foreground="#55ffffff" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Grid.Column="4" Text="{Binding DateText}" Foreground="{DynamicResource TextFaintBrush}" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" Margin="0,0,4,0"/>
 
                     <!-- Star Favorite -->
                     <Button Grid.Column="5" Click="FavoriteButton_Click" Tag="{Binding Id}" ToolTip="{Binding FavoriteToolTip}"
                             Background="Transparent" BorderThickness="0" Foreground="{Binding FavoriteBrush}"
-                            Width="18" Height="18" FontSize="10" Cursor="Hand" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding FavoriteIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            Width="18" Height="18" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" VerticalAlignment="Center">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="{Binding FavoriteIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
                     <!-- Delete on hover -->
-                    <Button Grid.Column="6" Content="✕" Click="DeleteCardButton_Click" Tag="{Binding Id}" ToolTip="Delete Note"
-                            Background="Transparent" BorderThickness="0" Foreground="#ff5252"
-                            Width="16" Height="16" FontSize="9" Cursor="Hand" VerticalAlignment="Center" Margin="2,0,0,0">
+                    <Button Grid.Column="6" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="DeleteCardButton_Click" Tag="{Binding Id}" ToolTip="Delete Note"
+                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource DangerBrush}"
+                            Width="16" Height="16" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" VerticalAlignment="Center" Margin="2,0,0,0" AutomationProperties.Name="Delete Note">
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -453,14 +448,14 @@
 
         <!-- Global Task Digest Row Template -->
         <DataTemplate x:Key="GlobalTaskRowTemplate">
-            <Border CornerRadius="5" Background="#12FFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1"
+            <Border Background="#12FFFFFF" BorderBrush="#14FFFFFF" CornerRadius="5"   BorderThickness="1"
                     Margin="0,0,0,4" Padding="8,6">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Background" Value="#22FFFFFF"/>
-                                <Setter Property="BorderBrush" Value="#260084ff"/>
+                                <Setter Property="BorderBrush" Value="#263b82f6"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -481,12 +476,11 @@
                                Opacity="{Binding TextOpacity}" FontSize="11.5" VerticalAlignment="Center"/>
 
                     <Button Grid.Column="2" Click="GlobalTaskNoteLink_Click" Tag="{Binding NoteId}"
-                            ToolTip="Open parent note" Background="#18FFFFFF" BorderThickness="0" Cursor="Hand"
-                            Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center">
-                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                            ToolTip="Open parent note"  BorderThickness="0" Cursor="Hand" Background="#18FFFFFF"
+                            Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center" local:ButtonAssist.CornerRadius="4" AutomationProperties.Name="Open parent note">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="6" Height="6" Fill="{Binding NoteBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding NoteTitle}" Foreground="#88FFFFFF" FontSize="9.5" TextTrimming="CharacterEllipsis" MaxWidth="80" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding NoteTitle}" Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" TextTrimming="CharacterEllipsis" MaxWidth="80" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -510,7 +504,7 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Background="#30ffffff" CornerRadius="3"/>
+                                                <Border Background="#30ffffff"  CornerRadius="3"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -531,16 +525,48 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <ContentPresenter/>
+<ControlTemplate TargetType="ListBoxItem">
+                        <!-- Thin accent bar marks the keyboard/click selection (rows have no other selection chrome) -->
+                        <Border x:Name="SelectionBar" BorderThickness="2,0,0,0" BorderBrush="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="SelectionBar" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </Window.Resources>
 
-    <Border x:Name="MainWindowBorder" Background="#E6121212" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="12">
+    <Border x:Name="MainWindowBorder" BorderBrush="#383B82F6" BorderThickness="1" CornerRadius="12">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#F0061030" Offset="0"/>
+                <GradientStop Color="#F0030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
         <Grid>
+            <!-- Soft corner glows (blue top-right, purple bottom-left), purely decorative -->
+            <Border CornerRadius="12" IsHitTestVisible="False">
+                <Border.Background>
+                    <RadialGradientBrush Center="1,0" GradientOrigin="1,0" RadiusX="1.0" RadiusY="0.5">
+                        <GradientStop Color="#383B82F6" Offset="0"/>
+                        <GradientStop Color="#003B82F6" Offset="1"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border CornerRadius="12" IsHitTestVisible="False">
+                <Border.Background>
+                    <RadialGradientBrush Center="0,1" GradientOrigin="0,1" RadiusX="1.0" RadiusY="0.4">
+                        <GradientStop Color="#26A855F7" Offset="0"/>
+                        <GradientStop Color="#00A855F7" Offset="1"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
             <!-- Left edge resize handle -->
             <Border x:Name="LeftResizeGrip" HorizontalAlignment="Left" Width="7" Cursor="SizeWE"
                     Background="Transparent" MouseLeftButtonDown="LeftResizeGrip_MouseDown"
@@ -572,7 +598,7 @@
                                                 <Thumb>
                                                     <Thumb.Template>
                                                         <ControlTemplate TargetType="Thumb">
-                                                            <Border Background="#33ffffff" CornerRadius="1.5"/>
+                                                            <Border Background="{DynamicResource StrokeBrush}" CornerRadius="1.5"/>
                                                         </ControlTemplate>
                                                     </Thumb.Template>
                                                 </Thumb>
@@ -596,30 +622,23 @@
                     <!-- Logo &amp; Title -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <Image Source="app_icon.png" Width="20" Height="20" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="StickyNotes++" Foreground="#ffffff" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Foreground="#ffffff" Text="StickyNotes++"  FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                     </StackPanel>
 
                     <!-- Window Controls Stack -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="SyncIconButton" Content="🔄" Click="SyncIconButton_Click" ToolTip="Sync with JeffsNotes"
+                        <Button x:Name="SyncIconButton" FontFamily="{StaticResource IconFont}" Content="&#xE72C;" Click="SyncIconButton_Click" MouseRightButtonUp="SyncIconButton_MouseRightButtonUp" ToolTip="Sync with JeffsNotes / OneDrive (Right-click for options)"
                                 Width="24" Height="24" Margin="0,0,2,0" Background="Transparent" BorderThickness="0" 
-                                Foreground="#ffffff" FontSize="11" Cursor="Hand" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                                 FontSize="{StaticResource FontSizeS}" Cursor="Hand" Style="{StaticResource NoteIconButtonStyle}" Foreground="#ffffff" AutomationProperties.Name="Sync with JeffsNotes / OneDrive (Right-click for options)"/>
 
-                        <Button Content="⚙" Click="SettingsButton_Click" ToolTip="Options"
+                        <Button FontFamily="{StaticResource IconFont}" Content="&#xE712;" Click="SettingsButton_Click" ToolTip="Menu"
                                 Width="24" Height="24" Margin="0,0,2,0" Background="Transparent" BorderThickness="0" 
-                                Foreground="#ffffff" FontSize="12" Cursor="Hand" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                                 FontSize="{StaticResource FontSizeM}" Cursor="Hand" Style="{StaticResource NoteIconButtonStyle}" Foreground="#ffffff" AutomationProperties.Name="Menu"/>
 
-                        <Button x:Name="CollapseButton" Content="⇥" Click="CollapseButton_Click" ToolTip="Collapse to Edge Handle (Win+Alt+Z or Esc)"
+                        <Button x:Name="CollapseButton" FontFamily="{StaticResource IconFont}" Content="&#xE76C;" Click="CollapseButton_Click" ToolTip="Collapse to Edge Handle (Win+Alt+Z or Esc)"
                                 Width="24" Height="24" Margin="0,0,2,0" Background="Transparent" BorderThickness="0" 
-                                Foreground="#ffffff" FontSize="12" Cursor="Hand" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                                 FontSize="{StaticResource FontSizeM}" Cursor="Hand" Style="{StaticResource NoteIconButtonStyle}" Foreground="#ffffff" AutomationProperties.Name="Collapse to Edge Handle (Win+Alt+Z or Esc)"/>
 
-                        <Button Content="—" Click="MinimizeButton_Click" ToolTip="Minimize to Tray"
-                                Width="24" Height="24" Margin="0,0,2,0" Background="Transparent" BorderThickness="0" 
-                                Foreground="#ffffff" FontSize="10.5" Cursor="Hand" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
-
-                        <Button Content="✕" Click="CloseButton_Click" ToolTip="Exit"
-                                Width="24" Height="24" Background="Transparent" BorderThickness="0"
-                                Foreground="#ffffff" FontSize="10.5" Cursor="Hand" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
                     </StackPanel>
                 </Grid>
 
@@ -628,6 +647,8 @@
                     <!-- Top Action Row: New Note / Template, Note Manager, and Quick Tools -->
                     <Grid Margin="0,0,0,7">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/> <!-- Category Drawer -->
+                            <ColumnDefinition Width="4"/>
                             <ColumnDefinition Width="Auto"/> <!-- Note Manager -->
                             <ColumnDefinition Width="5"/>
                             <ColumnDefinition Width="*"/>    <!-- New Note + Template -->
@@ -635,94 +656,42 @@
                             <ColumnDefinition Width="Auto"/> <!-- Quick Capture Tool Icons -->
                         </Grid.ColumnDefinitions>
 
+                        <!-- Category & Navigation Drawer Toggle -->
+                        <Button x:Name="CategoryDrawerButton" Grid.Column="0" Click="CategoryDrawerButton_Click" ToolTip="Toggle Categories &amp; Navigation Drawer (Alt+C)" Width="32" Height="32" Cursor="Hand" BorderThickness="0" local:ButtonAssist.CornerRadius="6" Background="#26FFFFFF" AutomationProperties.Name="Toggle Categories &amp; Navigation Drawer (Alt+C)">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8B7;" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+
                         <!-- Note Manager -->
-                        <Button Grid.Column="0" Click="NoteManagerButton_Click" ToolTip="Open Note Manager" Width="32" Height="32" Cursor="Hand" BorderThickness="0">
-                            <Button.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#0d4a4a" Offset="0"/>
-                                    <GradientStop Color="#127a7a" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Button.Background>
-                            <Button.Resources>
-                                <Style TargetType="Border">
-                                    <Setter Property="CornerRadius" Value="6"/>
-                                </Style>
-                            </Button.Resources>
-                            <TextBlock Text="🗂" FontSize="13" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2" Click="NoteManagerButton_Click" ToolTip="Open Note Manager" Width="32" Height="32" Cursor="Hand" BorderThickness="0" local:ButtonAssist.CornerRadius="6" Background="#26FFFFFF" AutomationProperties.Name="Open Note Manager">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8F1;" FontSize="13" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
 
                         <!-- Combined New Note &amp; Template Dropdown -->
-                        <Grid Grid.Column="2" Height="32">
+                        <Grid Grid.Column="4" Height="32">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <Button Grid.Column="0" Click="NewNoteButton_Click" ToolTip="New Note (Win+Alt+N)" Height="32" Cursor="Hand" BorderThickness="0">
-                                <Button.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#0066cc" Offset="0"/>
-                                        <GradientStop Color="#0099ff" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Button.Background>
-                                <Button.Resources>
-                                    <Style TargetType="Border">
-                                        <Setter Property="CornerRadius" Value="6,0,0,6"/>
-                                    </Style>
-                                </Button.Resources>
+                            <Button Grid.Column="0" Click="NewNoteButton_Click" ToolTip="New Note (Win+Alt+N)" Height="32" Cursor="Hand" BorderThickness="0" local:ButtonAssist.CornerRadius="6,0,0,6" Background="{DynamicResource AccentBrush}" AutomationProperties.Name="New Note (Win+Alt+N)">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <TextBlock Text="✚" FontSize="13" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE710;" FontSize="13" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
                                     <TextBlock Text="New Note" FontSize="11.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
-                            <Border Grid.Column="0" HorizontalAlignment="Right" Width="1" Height="18" Background="#33ffffff" VerticalAlignment="Center" Panel.ZIndex="1"/>
+                            <Border Grid.Column="0" HorizontalAlignment="Right" Width="1" Height="18" Background="{DynamicResource StrokeBrush}" VerticalAlignment="Center" Panel.ZIndex="1"/>
 
-                            <Button x:Name="TemplateButton" Grid.Column="1" Click="TemplateButton_Click" ToolTip="New note from template" Width="26" Height="32" Cursor="Hand" BorderThickness="0">
-                                <Button.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#0066cc" Offset="0"/>
-                                        <GradientStop Color="#0099ff" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Button.Background>
-                                <Button.Resources>
-                                    <Style TargetType="Border">
-                                        <Setter Property="CornerRadius" Value="0,6,6,0"/>
-                                    </Style>
-                                </Button.Resources>
-                                <TextBlock Text="▾" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Button x:Name="TemplateButton" Grid.Column="1" Click="TemplateButton_Click" ToolTip="New note from template" Width="26" Height="32" Cursor="Hand" BorderThickness="0" local:ButtonAssist.CornerRadius="0,6,6,0" Background="{DynamicResource AccentBrush}" AutomationProperties.Name="New note from template">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="{StaticResource FontSizeS}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
                         </Grid>
 
                         <!-- Quick Capture Action Icons -->
-                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- Snip -->
-                            <Button Click="ScreenshotButton_Click" ToolTip="Screensnip OCR (Win+Alt+S)" Width="28" Height="32" Margin="0,0,3,0" Cursor="Hand" BorderThickness="0" Background="#1c1c28">
-                                <Button.Resources>
-                                    <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
-                                </Button.Resources>
-                                <TextBlock Text="📸" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Button>
-                            <!-- Tabs -->
-                            <Button Click="SaveTabsButton_Click" ToolTip="Save open Chrome/Edge tabs (Win+Alt+T)" Width="28" Height="32" Margin="0,0,3,0" Cursor="Hand" BorderThickness="0" Background="#123d30">
-                                <Button.Resources>
-                                    <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
-                                </Button.Resources>
-                                <TextBlock Text="🔗" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Button>
-                            <!-- File -->
-                            <Button Click="AddFileButton_Click" ToolTip="Save files to note (Win+Alt+F)" Width="28" Height="32" Margin="0,0,3,0" Cursor="Hand" BorderThickness="0" Background="#3d2a0d">
-                                <Button.Resources>
-                                    <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
-                                </Button.Resources>
-                                <TextBlock Text="📎" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Button>
-                            <!-- Meet -->
-                            <Button Click="MeetingNoteButton_Click" ToolTip="Quick meeting note (Win+Alt+M)" Width="28" Height="32" Cursor="Hand" BorderThickness="0" Background="#2c1a45">
-                                <Button.Resources>
-                                    <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
-                                </Button.Resources>
-                                <TextBlock Text="📅" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Button Background="#26FFFFFF" Click="ScreenshotButton_Click" ToolTip="Screensnip OCR (Win+Alt+S)" Width="28" Height="32" Margin="0" Cursor="Hand" BorderThickness="0"  local:ButtonAssist.CornerRadius="6" AutomationProperties.Name="Screensnip OCR (Win+Alt+S)">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE722;" FontSize="{StaticResource FontSizeS}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -735,7 +704,16 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Rounded Search Container -->
-                        <Border Grid.Column="0" Background="#1a1a1a" CornerRadius="6" BorderBrush="#26ffffff" BorderThickness="1" Padding="7,0,6,0">
+                        <Border BorderBrush="#26ffffff" Grid.Column="0" Background="#591F2937" CornerRadius="6"  BorderThickness="1" Padding="7,0,6,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -743,14 +721,14 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Column="0" Text="🔍" FontSize="10.5" Foreground="#66ffffff" VerticalAlignment="Center" Margin="2,0,6,0"/>
+                                <TextBlock Grid.Column="0" FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="10.5" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" Margin="2,0,6,0"/>
 
                                 <TextBox x:Name="SearchTextBox" Grid.Column="1" TextChanged="SearchTextBox_TextChanged"
-                                         Background="Transparent" Foreground="#ffffff" BorderThickness="0"
+                                         Background="Transparent"  BorderThickness="0" Foreground="#ffffff"
                                          CaretBrush="White" FontSize="11.5" VerticalAlignment="Center" Padding="0,2"/>
 
                                 <TextBlock Grid.Column="1" IsHitTestVisible="False" Text="Search (or #tag, cat:, is:todo)..."
-                                           VerticalAlignment="Center" Foreground="#55ffffff" FontSize="11">
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextFaintBrush}" FontSize="{StaticResource FontSizeS}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -764,49 +742,41 @@
                                 </TextBlock>
 
                                 <!-- Clear Search Button -->
-                                <Button x:Name="ClearSearchButton" Grid.Column="2" Content="✕" Click="ClearSearchButton_Click"
-                                        ToolTip="Clear search" Background="Transparent" BorderThickness="0" Foreground="#88ffffff"
-                                        Width="18" Height="18" FontSize="9.5" Cursor="Hand" VerticalAlignment="Center" Visibility="Collapsed">
-                                    <Button.Resources>
-                                        <Style TargetType="Border"><Setter Property="CornerRadius" Value="9"/></Style>
-                                    </Button.Resources>
+                                <Button x:Name="ClearSearchButton" Grid.Column="2" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="ClearSearchButton_Click"
+                                        ToolTip="Clear search" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSoftBrush}"
+                                        Width="18" Height="18" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" VerticalAlignment="Center" Visibility="Collapsed" local:ButtonAssist.CornerRadius="9" AutomationProperties.Name="Clear search">
                                 </Button>
                             </Grid>
                         </Border>
 
                         <!-- Spotlight / Advanced Search Button -->
-                        <Button Grid.Column="1" x:Name="SpotlightButton" Content="🔎" Click="SpotlightButton_Click"
+                        <Button Grid.Column="1" x:Name="SpotlightButton" FontFamily="{StaticResource IconFont}" Content="&#xE721;" Click="SpotlightButton_Click"
                                 ToolTip="Spotlight Search (Win+Alt+Space)" Margin="5,0,0,0" Width="32" Height="32"
-                                Background="#20ffffff" Foreground="#ffffff" FontSize="12" BorderThickness="0" Cursor="Hand">
-                            <Button.Resources>
-                                <Style TargetType="Border">
-                                    <Setter Property="CornerRadius" Value="6"/>
-                                </Style>
-                            </Button.Resources>
+                                Background="{DynamicResource FillSubtleBrush}"  FontSize="{StaticResource FontSizeM}" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="6" Foreground="#ffffff" AutomationProperties.Name="Spotlight Search (Win+Alt+Space)">
                         </Button>
                     </Grid>
 
                     <!-- Recent Notes History Bar -->
-                    <Border x:Name="RecentNotesBar" Background="#0CFFFFFF" CornerRadius="6" Padding="6,3" Margin="0,5,0,0" Visibility="Collapsed">
+                    <Border Background="#0CFFFFFF" x:Name="RecentNotesBar"  CornerRadius="6" Padding="6,3" Margin="0,5,0,0" Visibility="Collapsed">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="🕒 Recent:" Foreground="#66FFFFFF" FontSize="9" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <TextBlock Grid.Column="0" Text="🕒 Recent:" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="HorizontalStrip_PreviewMouseWheel">
                                 <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource ThinHorizontalScrollBar}"/></ScrollViewer.Resources>
                                 <StackPanel x:Name="RecentNotesStackPanel" Orientation="Horizontal"/>
                             </ScrollViewer>
-                            <Button Grid.Column="2" Content="✕" Click="ClearRecentNotes_Click" ToolTip="Clear recent history"
-                                    Background="Transparent" BorderThickness="0" Foreground="#55FFFFFF" FontSize="8.5" Width="14" Height="14" Cursor="Hand" Margin="3,0,0,0" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="ClearRecentNotes_Click" ToolTip="Clear recent history"
+                                    Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextFaintBrush}" FontSize="{StaticResource FontSizeXS}" Width="14" Height="14" Cursor="Hand" Margin="3,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Clear recent history"/>
                         </Grid>
                     </Border>
                 </StackPanel>
 
                 <!-- Filter Chips &amp; View Toolbar (Row 2) -->
-                <Border Grid.Row="2" Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="8" Padding="7,5" Margin="0,0,0,7">
+                <Border Background="Transparent" Grid.Row="2" Padding="0,2" Margin="0,0,0,6">
                     <StackPanel>
                         <!-- Line 1: Quick Filter Chips &amp; Count Badge -->
                         <Grid Margin="0,0,0,5">
@@ -815,67 +785,79 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="HorizontalStrip_PreviewMouseWheel">
                                 <ScrollViewer.Resources>
                                     <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinHorizontalScrollBar}"/>
                                 </ScrollViewer.Resources>
                                 <StackPanel Orientation="Horizontal">
                                     <!-- All -->
                                     <Button x:Name="FilterAllButton" Content="All" Click="FilterAllButton_Click"
-                                            Margin="0,0,3,0" Padding="7,2" Background="#0084ff" Foreground="#ffffff" FontSize="9.5" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                            Margin="0,0,3,0" Padding="7,2" Background="{DynamicResource AccentBrush}"  FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Foreground="#ffffff" ToolTip="All notes" AutomationProperties.Name="All notes">
                                     </Button>
 
                                     <!-- Favorites / Pinned -->
-                                    <Button x:Name="FilterFavoritesButton" Content="⭐ Pinned" Click="FilterFavoritesButton_Click"
-                                            Margin="0,0,3,0" Padding="7,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="FilterFavoritesButton" Click="FilterFavoritesButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE735;" ToolTip="Pinned notes" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Pinned notes">
+                                    </Button>
+
+                                    <!-- Today -->
+                                    <Button x:Name="FilterTodayButton" Click="FilterTodayButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE787;" ToolTip="Updated today" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Updated today">
+                                    </Button>
+
+                                    <!-- Open Tasks -->
+                                    <Button x:Name="FilterOpenTasksButton" Click="FilterOpenTasksButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE7C1;" ToolTip="Notes with open tasks" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Notes with open tasks">
                                     </Button>
 
                                     <!-- Has Tasks -->
-                                    <Button x:Name="FilterTasksButton" Content="☑ Tasks" Click="FilterTasksButton_Click"
-                                            Margin="0,0,3,0" Padding="7,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="FilterTasksButton" Click="FilterTasksButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE73A;" ToolTip="Notes with tasks" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Notes with tasks">
+                                    </Button>
+
+                                    <!-- DoD / CUI -->
+                                    <Button x:Name="FilterCuiButton" Click="FilterCuiButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE72E;" ToolTip="DoD / CUI notes" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="DoD / CUI notes">
+                                    </Button>
+
+                                    <!-- Untagged Inbox -->
+                                    <Button x:Name="FilterUntaggedButton" Click="FilterUntaggedButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE715;" ToolTip="Untagged notes (inbox)" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Untagged notes (inbox)">
                                     </Button>
 
                                     <!-- Has Files / Links -->
-                                    <Button x:Name="FilterFilesButton" Content="📎 Media" Click="FilterFilesButton_Click"
-                                            Margin="0,0,3,0" Padding="7,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="FilterFilesButton" Click="FilterFilesButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE723;" ToolTip="Notes with files or links" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Notes with files or links">
                                     </Button>
 
                                     <!-- Color Filter Dropdown -->
-                                    <Button x:Name="FilterColorButton" Content="🎨 Color ▾" Click="FilterColorButton_Click"
-                                            Margin="0,0,3,0" Padding="7,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="FilterColorButton" Click="FilterColorButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE790;" ToolTip="Filter by color" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Filter by color">
                                     </Button>
 
                                     <!-- Tags Filter Dropdown -->
-                                    <Button x:Name="FilterTagsButton" Content="🏷️ Tags ▾" Click="FilterTagsButton_Click"
-                                            Margin="0,0,3,0" Padding="7,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="FilterTagsButton" Click="FilterTagsButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE8EC;" ToolTip="Filter by tag" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Filter by tag">
                                     </Button>
 
                                     <!-- Save Preset Button -->
-                                    <Button x:Name="SavePresetButton" Content="💾 +View" Click="SavePresetButton_Click" ToolTip="Save current search &amp; filter view as a smart preset"
-                                            Margin="0,0,3,0" Padding="6,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="SavePresetButton" Click="SavePresetButton_Click"
+                                            Margin="0,0,3,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE74E;" ToolTip="Save current search and filters as a preset" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Save current search and filters as a preset">
                                     </Button>
 
                                     <!-- Activity Heatmap Toggle -->
-                                    <Button x:Name="HeatmapToggleButton" Content="📊 Heatmap" Click="HeatmapToggleButton_Click" ToolTip="Toggle 10-week activity heatmap"
-                                            Padding="6,2" Background="#1effffff" Foreground="#aaffffff" FontSize="9.5" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                                    <Button x:Name="HeatmapToggleButton" Click="HeatmapToggleButton_Click" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4" Background="Transparent" Foreground="#aaffffff" FontFamily="{StaticResource IconFont}" Content="&#xE8A9;" ToolTip="Activity heatmap" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Activity heatmap">
                                     </Button>
                                 </StackPanel>
                             </ScrollViewer>
 
                             <!-- Count Badge -->
-                            <TextBlock Grid.Column="1" x:Name="ResultCountTextBlock" Text="" Foreground="#77ffffff" FontSize="9.5"
+                            <TextBlock Visibility="Collapsed" Foreground="#77ffffff" Grid.Column="1" x:Name="ResultCountTextBlock" Text=""  FontSize="{StaticResource FontSizeXS}"
                                        VerticalAlignment="Center" Margin="5,0,2,0"/>
                         </Grid>
 
                         <!-- Line 2: Sort by &amp; View Density Switcher -->
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,0,0,5"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -885,56 +867,40 @@
 
                             <!-- Sort Options -->
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Sort:" Foreground="#66ffffff" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
 
-                                <Button x:Name="SortDateButton" Content="Timeline" Click="SortDateButton_Click"
-                                        Padding="6,2" Background="#0084ff" Foreground="#ffffff" FontSize="9" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                <Button x:Name="SortDateButton" Click="SortDateButton_Click" Background="{DynamicResource AccentBrush}" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0" local:ButtonAssist.CornerRadius="3" Foreground="#ffffff" FontFamily="{StaticResource IconFont}" Content="&#xE823;" ToolTip="Sort by date (timeline)" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Sort by date (timeline)">
                                 </Button>
 
-                                <Button x:Name="SortCategoryButton" Content="Category" Click="SortCategoryButton_Click"
-                                        Padding="6,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" BorderThickness="0" Cursor="Hand" Margin="0,0,3,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                <Button x:Name="SortCategoryButton" Click="SortCategoryButton_Click"  Foreground="{DynamicResource TextSoftBrush}" BorderThickness="0" Cursor="Hand" Margin="0,0,3,0" local:ButtonAssist.CornerRadius="3" Background="#1effffff" FontFamily="{StaticResource IconFont}" Content="&#xE8B7;" ToolTip="Group by category" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Group by category">
                                 </Button>
 
-                                <Button x:Name="ExpandCollapseAllButton" Content="Collapse All" Click="ExpandCollapseAllButton_Click"
-                                        Padding="5,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" BorderThickness="0" Cursor="Hand">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                <Button x:Name="ExpandCollapseAllButton" Click="ExpandCollapseAllButton_Click"  Foreground="{DynamicResource TextSoftBrush}" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="3" Background="#1effffff" FontFamily="{StaticResource IconFont}" Content="&#xE70E;" ToolTip="Collapse all groups" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Collapse all groups">
                                 </Button>
                             </StackPanel>
 
                             <!-- View Density (List | Table | S | M | L | Tasks) -->
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="View:" Foreground="#66ffffff" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
 
-                                <Button x:Name="SizeListButton" Content="List" Click="SizeListButton_Click" ToolTip="Compact single-line list view"
-                                        Padding="4,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                <Button x:Name="SizeListButton" Click="SizeListButton_Click"  Foreground="{DynamicResource TextSoftBrush}" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0" local:ButtonAssist.CornerRadius="3" Background="#1effffff" FontFamily="{StaticResource IconFont}" Content="&#xE8FD;" ToolTip="Compact single-line list view" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Compact single-line list view">
                                 </Button>
 
-                                <Button x:Name="SizeTableButton" Content="Table" Click="SizeTableButton_Click" ToolTip="Multi-column table view"
-                                        Padding="4,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                <Button x:Name="SizeTableButton" Content="&#x25A6;" Click="SizeTableButton_Click" ToolTip="Multi-column table view"
+                                        Padding="4,2"  Foreground="{DynamicResource TextSoftBrush}" FontSize="13" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0" local:ButtonAssist.CornerRadius="3" Background="#1effffff" AutomationProperties.Name="Multi-column table view">
                                 </Button>
 
                                 <Button x:Name="SizeSmallButton" Content="S" Click="SizeSmallButton_Click" ToolTip="Compact cards"
-                                        Padding="4,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                        Padding="4,2"  Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0" local:ButtonAssist.CornerRadius="3" Background="#1effffff" AutomationProperties.Name="Compact cards">
                                 </Button>
 
                                 <Button x:Name="SizeMediumButton" Content="M" Click="SizeMediumButton_Click" ToolTip="Medium cards (default)"
-                                        Padding="4,2" Background="#0084ff" Foreground="#ffffff" FontSize="9" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                        Padding="4,2" Background="{DynamicResource AccentBrush}"  FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0" local:ButtonAssist.CornerRadius="3" Foreground="#ffffff" AutomationProperties.Name="Medium cards (default)">
                                 </Button>
 
                                 <Button x:Name="SizeLargeButton" Content="L" Click="SizeLargeButton_Click" ToolTip="Expanded cards"
-                                        Padding="4,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                        Padding="4,2"  Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,2,0" local:ButtonAssist.CornerRadius="3" Background="#1effffff" AutomationProperties.Name="Expanded cards">
                                 </Button>
 
-                                <Button x:Name="ViewTasksButton" Content="Tasks" Click="ViewTasksButton_Click" ToolTip="Global action items &amp; task digest"
-                                        Padding="4,2" Background="#1effffff" Foreground="#88ffffff" FontSize="9" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
-                                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                <Button x:Name="ViewTasksButton" Click="ViewTasksButton_Click"  Foreground="{DynamicResource TextSoftBrush}" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="3" Background="#1effffff" FontFamily="{StaticResource IconFont}" Content="&#xE73A;" ToolTip="Global action items and task digest" FontSize="12" Width="28" Height="24" Padding="0" AutomationProperties.Name="Global action items and task digest">
                                 </Button>
                             </StackPanel>
                         </Grid>
@@ -942,7 +908,7 @@
                         <!-- Saved Smart View Presets Bar -->
                         <Border x:Name="SavedPresetsContainer" Margin="0,5,0,0" Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="⚡ Presets:" Foreground="#66FFFFFF" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="⚡ Presets:" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                                     <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource ThinHorizontalScrollBar}"/></ScrollViewer.Resources>
                                     <StackPanel x:Name="SavedPresetsStackPanel" Orientation="Horizontal"/>
@@ -959,7 +925,7 @@
                         </Border>
 
                         <!-- Activity Heatmap Container -->
-                        <Border x:Name="HeatmapContainer" Background="#0EFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="6" Padding="6,5" Margin="0,5,0,0" Visibility="Collapsed">
+                        <Border Background="#0EFFFFFF" BorderBrush="#14FFFFFF" x:Name="HeatmapContainer"   BorderThickness="1" CornerRadius="6" Padding="6,5" Margin="0,5,0,0" Visibility="Collapsed">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
@@ -967,11 +933,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="📊 Activity (Last 10 Weeks)" Foreground="#99FFFFFF" FontSize="9" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="HeatmapStatsText" Text="" Foreground="#66FFFFFF" FontSize="8.5" Margin="6,0,0,0"/>
+                                        <TextBlock Foreground="#99FFFFFF" Text="📊 Activity (Last 10 Weeks)"  FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="HeatmapStatsText" Text="" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" Margin="6,0,0,0"/>
                                     </StackPanel>
-                                    <Button Grid.Column="1" Content="✕" Click="CloseHeatmap_Click" ToolTip="Hide heatmap"
-                                            Background="Transparent" BorderThickness="0" Foreground="#66FFFFFF" FontSize="9" Width="14" Height="14" Cursor="Hand"/>
+                                    <Button Grid.Column="1" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="CloseHeatmap_Click" ToolTip="Hide heatmap"
+                                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" Width="14" Height="14" Cursor="Hand" AutomationProperties.Name="Hide heatmap"/>
                                 </Grid>
 
                                 <!-- 10-week grid (Mon-Sun rows x 10 week columns) -->
@@ -979,27 +945,27 @@
                                     <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource ThinHorizontalScrollBar}"/></ScrollViewer.Resources>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                         <StackPanel Orientation="Vertical" Margin="0,0,4,0" VerticalAlignment="Center">
-                                            <TextBlock Text="M" Foreground="#44FFFFFF" FontSize="7.5" Height="11"/>
-                                            <TextBlock Text="W" Foreground="#44FFFFFF" FontSize="7.5" Height="11" Margin="0,7,0,0"/>
-                                            <TextBlock Text="F" Foreground="#44FFFFFF" FontSize="7.5" Height="11" Margin="0,7,0,0"/>
+                                            <TextBlock Foreground="#44FFFFFF" Text="M"  FontSize="9" Height="11"/>
+                                            <TextBlock Foreground="#44FFFFFF" Text="W"  FontSize="9" Height="11" Margin="0,7,0,0"/>
+                                            <TextBlock Foreground="#44FFFFFF" Text="F"  FontSize="9" Height="11" Margin="0,7,0,0"/>
                                         </StackPanel>
                                         <Grid x:Name="HeatmapGrid" HorizontalAlignment="Left"/>
                                     </StackPanel>
                                 </ScrollViewer>
 
                                 <!-- Active Date Filter Pill -->
-                                <Border x:Name="HeatmapFilterPill" Background="#260084FF" BorderBrush="#0084ff" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,4,0,0" Visibility="Collapsed" HorizontalAlignment="Left">
+                                <Border Background="#263b82f6" x:Name="HeatmapFilterPill"  BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,4,0,0" Visibility="Collapsed" HorizontalAlignment="Left">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock x:Name="HeatmapFilterPillText" Text="Filtering: Aug 26, 2026" Foreground="#ffffff" FontSize="9" VerticalAlignment="Center"/>
-                                        <Button Content="✕" Click="ClearHeatmapDateFilter_Click" ToolTip="Clear date filter"
-                                                Background="Transparent" BorderThickness="0" Foreground="#ffffff" FontSize="8.5" Width="14" Height="14" Cursor="Hand" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBlock Foreground="#ffffff" x:Name="HeatmapFilterPillText" Text="Filtering: Aug 26, 2026"  FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center"/>
+                                        <Button FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="ClearHeatmapDateFilter_Click" ToolTip="Clear date filter"
+                                                Background="Transparent" BorderThickness="0"  FontSize="{StaticResource FontSizeXS}" Width="14" Height="14" Cursor="Hand" Margin="4,0,0,0" VerticalAlignment="Center" Foreground="#ffffff" AutomationProperties.Name="Clear date filter"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </Border>
 
                         <!-- Multi-select Tag Matrix Drawer -->
-                        <Border x:Name="TagMatrixDrawer" Background="#14FFFFFF" BorderBrush="#20FFFFFF" BorderThickness="1" CornerRadius="6" Padding="6,5" Margin="0,5,0,0" Visibility="Collapsed">
+                        <Border Background="#14FFFFFF" x:Name="TagMatrixDrawer"  BorderBrush="{DynamicResource FillSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="6,5" Margin="0,5,0,0" Visibility="Collapsed">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
@@ -1007,19 +973,18 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="🏷️ Tag Matrix" Foreground="#aaffffff" FontSize="9" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Foreground="#aaffffff" Grid.Column="0" Text="🏷️ Tag Matrix"  FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     <Button Grid.Column="1" x:Name="TagMatrixModeButton" Content="Mode: ANY (OR)" Click="TagMatrixModeButton_Click" ToolTip="Toggle between matching ANY tag or ALL tags"
-                                            Background="#18FFFFFF" Foreground="#88FFFFFF" FontSize="8.5" Padding="5,1" BorderThickness="0" Cursor="Hand" Margin="0,0,4,0">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                             Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" Padding="5,1" BorderThickness="0" Cursor="Hand" Margin="0,0,4,0" local:ButtonAssist.CornerRadius="3" Background="#18FFFFFF" AutomationProperties.Name="Toggle between matching ANY tag or ALL tags">
                                     </Button>
-                                    <Button Grid.Column="2" Content="✕" Click="CloseTagMatrix_Click" ToolTip="Close Tag Matrix"
-                                            Background="Transparent" BorderThickness="0" Foreground="#88FFFFFF" FontSize="9" Width="14" Height="14" Cursor="Hand"/>
+                                    <Button Grid.Column="2" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="CloseTagMatrix_Click" ToolTip="Close Tag Matrix"
+                                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" Width="14" Height="14" Cursor="Hand" AutomationProperties.Name="Close Tag Matrix"/>
                                 </Grid>
 
                                 <!-- Tag Search Input -->
-                                <Border Background="#18000000" CornerRadius="4" BorderBrush="#20ffffff" BorderThickness="1" Padding="5,2" Margin="0,0,0,4">
+                                <Border Background="#18000000"  CornerRadius="4" BorderBrush="{DynamicResource FillSubtleBrush}" BorderThickness="1" Padding="5,2" Margin="0,0,0,4">
                                     <TextBox x:Name="TagMatrixSearchBox" TextChanged="TagMatrixSearchBox_TextChanged"
-                                             Background="Transparent" Foreground="White" BorderThickness="0" FontSize="9.5" CaretBrush="White"/>
+                                             Background="Transparent" Foreground="White" BorderThickness="0" FontSize="{StaticResource FontSizeXS}" CaretBrush="White"/>
                                 </Border>
 
                                 <!-- Tags Wrap Panel -->
@@ -1031,10 +996,9 @@
                                 <!-- Action buttons -->
                                 <Grid Margin="0,4,0,0">
                                     <Button HorizontalAlignment="Left" Content="Clear All" Click="ClearAllTagsFilter_Click"
-                                            Background="Transparent" Foreground="#ff8080" FontSize="8.5" BorderThickness="0" Cursor="Hand"/>
+                                            Background="Transparent"  FontSize="{StaticResource FontSizeXS}" BorderThickness="0" Cursor="Hand" Foreground="#ff8080"/>
                                     <Button HorizontalAlignment="Right" Content="Apply" Click="ApplyTagMatrix_Click"
-                                            Background="#0084ff" Foreground="White" FontSize="8.5" FontWeight="SemiBold" Padding="8,2" BorderThickness="0" Cursor="Hand">
-                                        <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="3"/></Style></Button.Resources>
+                                            Background="{DynamicResource AccentBrush}" Foreground="White" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Padding="8,2" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="3">
                                     </Button>
                                 </Grid>
                             </StackPanel>
@@ -1044,50 +1008,136 @@
 
                 <!-- Stale Notes Digest Banner (Row 3) -->
                 <Border x:Name="StaleNotesBanner" Grid.Row="3" Margin="0,0,0,8" Padding="10,6" CornerRadius="6"
-                        Background="#1affa500" BorderBrush="#ffa500" BorderThickness="1" Visibility="Collapsed">
+                          BorderThickness="1" Visibility="Collapsed" Background="#1affa500" BorderBrush="#ffa500">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" x:Name="StaleNotesText" Text="⏰ 0 notes have open tasks untouched for a while"
-                                   Foreground="#ffcc80" FontSize="10.5" TextWrapping="Wrap" VerticalAlignment="Center"
+                                    FontSize="10.5" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#ffcc80"
                                    Cursor="Hand" MouseLeftButtonUp="StaleNotesBanner_Click"/>
-                        <Button Grid.Column="1" Content="✕" Click="DismissStaleNotesBanner_Click" ToolTip="Dismiss for this session"
+                        <Button Grid.Column="1" FontFamily="{StaticResource IconFont}" Content="&#xE711;" Click="DismissStaleNotesBanner_Click" ToolTip="Dismiss for this session"
                                 Background="Transparent" BorderThickness="0" Foreground="#ffcc80"
-                                Width="18" Height="18" FontSize="9.5" Cursor="Hand" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                Width="18" Height="18" FontSize="{StaticResource FontSizeXS}" Cursor="Hand" VerticalAlignment="Center" Margin="4,0,0,0" AutomationProperties.Name="Dismiss for this session"/>
                     </Grid>
                 </Border>
 
-                <!-- Notes List (Row 4) - flat, virtualized: only on-screen rows (group headers + note cards)
-                     are realized, regardless of how many notes exist. Collapsed groups simply aren't
-                     included in the bound ItemsSource, so no separate expand/collapse animation is needed. -->
-                <ListBox x:Name="NotesListBox" Grid.Row="4"
-                         Background="Transparent" BorderThickness="0" Padding="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         ScrollViewer.CanContentScroll="True"
-                         VirtualizingPanel.IsVirtualizing="True"
-                         VirtualizingPanel.VirtualizationMode="Recycling"
-                         VirtualizingPanel.ScrollUnit="Pixel"
-                         VirtualizingPanel.CacheLength="2,2"
-                         VirtualizingPanel.CacheLengthUnit="Page"
-                         VirtualizingPanel.IsContainerVirtualizable="True"
-                         ItemContainerStyle="{StaticResource NotesListBoxItemStyle}"
-                         ItemTemplateSelector="{StaticResource NotesRowTemplateSelector}">
-                    <ListBox.Resources>
-                        <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinVerticalScrollBar}"/>
-                    </ListBox.Resources>
-                </ListBox>
+                <!-- Notes List & Navigation Drawer (Row 4) -->
+                <Grid Grid.Row="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="CategoryDrawerCol" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Collapsible Category & Navigation Drawer -->
+                    <Border x:Name="CategoryDrawerBorder" Grid.Column="0" Width="140" Margin="0,0,6,0"
+                              BorderThickness="1" CornerRadius="8" Background="#0AFFFFFF" BorderBrush="#14FFFFFF"
+                            Visibility="Collapsed" Padding="6,8">
+                        <DockPanel LastChildFill="True">
+                            <TextBlock DockPanel.Dock="Top" Text="VIEWS" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Margin="4,0,0,4"/>
+                            <!-- Smart Views -->
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <!-- All Notes -->
+                                <Button x:Name="NavDrawerAllButton" Click="NavDrawer_All_Click" HorizontalContentAlignment="Left" Padding="5,3" Margin="0,0,0,2" Background="#223b82f6" Foreground="White" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4">
+                                    <Grid Width="116">
+                                        <TextBlock Text="📋 All Notes" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock x:Name="NavDrawerAllCount" Text="0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSoftBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Button>
+                                <!-- Today -->
+                                <Button Click="NavDrawer_Today_Click" HorizontalContentAlignment="Left" Padding="5,3" Margin="0,0,0,2" Background="Transparent" Foreground="#e0e0e0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4">
+                                    <Grid Width="116">
+                                        <TextBlock Text="📅 Today" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock x:Name="NavDrawerTodayCount" Text="0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSoftBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Button>
+                                <!-- Open Tasks -->
+                                <Button Click="NavDrawer_OpenTasks_Click" HorizontalContentAlignment="Left" Padding="5,3" Margin="0,0,0,2" Background="Transparent" Foreground="#e0e0e0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4">
+                                    <Grid Width="116">
+                                        <TextBlock Text="⏳ Open Tasks" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock x:Name="NavDrawerOpenTasksCount" Text="0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSoftBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Button>
+                                <!-- DoD / CUI -->
+                                <Button Click="NavDrawer_Cui_Click" HorizontalContentAlignment="Left" Padding="5,3" Margin="0,0,0,2" Background="Transparent" Foreground="#e0e0e0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4">
+                                    <Grid Width="116">
+                                        <TextBlock Text="🛡️ DoD / CUI" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock x:Name="NavDrawerCuiCount" Text="0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSoftBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Button>
+                                <!-- Untagged Inbox -->
+                                <Button Click="NavDrawer_Untagged_Click" HorizontalContentAlignment="Left" Padding="5,3" Margin="0,0,0,2" Background="Transparent" Foreground="#e0e0e0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="4">
+                                    <Grid Width="116">
+                                        <TextBlock Text="📥 Untagged" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock x:Name="NavDrawerUntaggedCount" Text="0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSoftBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+
+                            <Separator DockPanel.Dock="Top"  Margin="0,0,0,5"/>
+
+                            <Grid DockPanel.Dock="Top" Margin="4,0,0,3">
+                                <TextBlock Text="CATEGORIES" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" HorizontalAlignment="Left"/>
+                                <TextBlock Text="(drop note to tag)" Foreground="#55ffffff" FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Add Category button at bottom of drawer -->
+                            <Button DockPanel.Dock="Bottom" Click="NavDrawer_NewCategory_Click" Content="+ New Category"
+                                     Foreground="{DynamicResource TextSoftBrush}" FontSize="{StaticResource FontSizeXS}" Padding="4,3" Margin="0,4,0,0" BorderThickness="0" Cursor="Hand" local:ButtonAssist.CornerRadius="3">
+                            </Button>
+
+                            <!-- Scrollable Category List with Drag-and-Drop support -->
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource ThinVerticalScrollBar}"/></ScrollViewer.Resources>
+                                <StackPanel x:Name="NavDrawerCategoriesPanel"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Notes List (Row 4) - flat, virtualized: only on-screen rows (group headers + note cards)
+                         are realized, regardless of how many notes exist. Collapsed groups simply aren't
+                         included in the bound ItemsSource, so no separate expand/collapse animation is needed. -->
+                    <ListBox x:Name="NotesListBox" Grid.Column="1"
+                             AllowDrop="True" DragOver="NotesListBox_DragOver" Drop="NotesListBox_Drop"
+                             PreviewKeyDown="NotesListBox_PreviewKeyDown" SelectionMode="Single"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.CanContentScroll="True"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             VirtualizingPanel.ScrollUnit="Pixel"
+                             VirtualizingPanel.CacheLength="2,2"
+                             VirtualizingPanel.CacheLengthUnit="Page"
+                             VirtualizingPanel.IsContainerVirtualizable="True"
+                             ItemContainerStyle="{StaticResource NotesListBoxItemStyle}"
+                             ItemTemplateSelector="{StaticResource NotesRowTemplateSelector}">
+                        <ListBox.Resources>
+                            <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinVerticalScrollBar}"/>
+                        </ListBox.Resources>
+                    </ListBox>
+
+                    <StackPanel x:Name="EmptyStatePanel" Grid.Column="1" Visibility="Collapsed" IsHitTestVisible="False"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20,0,20,40">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70B;" FontSize="34" Foreground="{DynamicResource TextFaintBrush}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="EmptyStateTitle" Text="No notes yet" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Foreground="{DynamicResource TextSoftBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="EmptyStateHint" Text="Press Win+Alt+N to create one" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextDimBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
 
                 <Border x:Name="StatusToast" Visibility="Collapsed"
-                        Background="#DD0a0a0a" BorderBrush="#0084ff" BorderThickness="1"
+                         BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Background="#DD0a0a0a"
                         CornerRadius="8" Padding="14,10" Margin="12"
                         VerticalAlignment="Bottom" HorizontalAlignment="Stretch">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="⏳" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE916;" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="StatusToastText" Text="Processing..."
-                                   Foreground="#ffffff" FontSize="12" VerticalAlignment="Center"/>
+                                    FontSize="{StaticResource FontSizeM}" VerticalAlignment="Center" Foreground="#ffffff"/>
+                        <Button x:Name="StatusToastActionButton" Visibility="Collapsed" Click="StatusToastActionButton_Click"
+                                Margin="14,0,0,0" Padding="10,3" Background="Transparent" Foreground="{DynamicResource AccentBrush}"
+                                FontWeight="SemiBold" FontSize="{StaticResource FontSizeM}" BorderThickness="0" Cursor="Hand"
+                                local:ButtonAssist.CornerRadius="5"/>
                     </StackPanel>
                 </Border>
             </Grid>

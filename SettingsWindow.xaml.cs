@@ -32,7 +32,8 @@ namespace StickyNotes__
         public string VaultVerifier { get; set; } = "";
 
         public bool ReserveScreenSpace { get; set; } = true;
-        public bool StartCollapsed { get; set; } = false;
+        public bool UseMicaBackdrop { get; set; } = false;
+        public bool StartCollapsed { get; set; } = true;
         public bool AutoCollapse { get; set; } = false;
         public bool HoverToPeek { get; set; } = true;
         public double HandleVerticalPosition { get; set; } = 0.5;
@@ -42,6 +43,9 @@ namespace StickyNotes__
         public List<SavedViewPreset> SavedViews { get; set; } = new List<SavedViewPreset>();
         public bool ShowHeatmap { get; set; } = false;
         public bool ShowRecentBar { get; set; } = true;
+        public string MicrosoftGraphClientId { get; set; } = "";
+        public string MicrosoftGraphTenantId { get; set; } = "common";
+        public string MicrosoftGraphEnvironment { get; set; } = "Commercial";
     }
 
     public class SavedViewPreset
@@ -68,6 +72,8 @@ namespace StickyNotes__
             InitializeComponent();
             LoadSettings();
             DataLocationPathText.Text = AppConfig.AppDir;
+            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            AboutVersionText.Text = $"StickyNotes++  v{ver?.Major}.{ver?.Minor}.{ver?.Build}   ·   Data: {AppConfig.AppDir}";
         }
 
         private void Window_MouseDown(object sender, MouseButtonEventArgs e)
@@ -102,6 +108,7 @@ namespace StickyNotes__
                         UpdateLastSyncedText(config.JeffsNotesLastSyncedAt);
 
                         ReserveScreenSpaceCheckBox.IsChecked = config.ReserveScreenSpace;
+                        MicaBackdropCheckBox.IsChecked = config.UseMicaBackdrop;
                         StartCollapsedCheckBox.IsChecked = config.StartCollapsed;
                         AutoCollapseCheckBox.IsChecked = config.AutoCollapse;
                         HoverToPeekCheckBox.IsChecked = config.HoverToPeek;
@@ -114,7 +121,8 @@ namespace StickyNotes__
                     AutoTagCheckBox.IsChecked = false;
                     JeffsNotesIntervalTextBox.Text = "15";
                     ReserveScreenSpaceCheckBox.IsChecked = true;
-                    StartCollapsedCheckBox.IsChecked = false;
+                    MicaBackdropCheckBox.IsChecked = false;
+                    StartCollapsedCheckBox.IsChecked = true;
                     AutoCollapseCheckBox.IsChecked = false;
                     HoverToPeekCheckBox.IsChecked = true;
                 }
@@ -160,6 +168,7 @@ namespace StickyNotes__
                 config.JeffsNotesSyncIntervalMinutes = int.TryParse(JeffsNotesIntervalTextBox.Text.Trim(), out int mins) && mins > 0 ? mins : 15;
 
                 config.ReserveScreenSpace = ReserveScreenSpaceCheckBox.IsChecked == true;
+                config.UseMicaBackdrop = MicaBackdropCheckBox.IsChecked == true;
                 config.StartCollapsed = StartCollapsedCheckBox.IsChecked == true;
                 config.AutoCollapse = AutoCollapseCheckBox.IsChecked == true;
                 config.HoverToPeek = HoverToPeekCheckBox.IsChecked == true;
@@ -190,6 +199,7 @@ namespace StickyNotes__
 
             try
             {
+                BackupHelper.CreateSafetyBackup(); // restore point in case the import goes wrong
                 int count = DatabaseHelper.ImportFromMicrosoftStickyNotes();
                 if (count == 0)
                 {

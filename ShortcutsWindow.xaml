@@ -1,0 +1,29 @@
+<Window x:Class="StickyNotes__.ShortcutsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Keyboard Shortcuts" Width="460" SizeToContent="Height" MaxHeight="620"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" Topmost="True" WindowStartupLocation="CenterScreen"
+        KeyDown="Window_KeyDown" Deactivated="Window_Deactivated">
+    <Border BorderBrush="#383B82F6" BorderThickness="1" CornerRadius="12">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#F5061030" Offset="0"/>
+                <GradientStop Color="#F5030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Grid Margin="20,16,20,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Margin="0,0,0,12">
+                <TextBlock Text="Keyboard Shortcuts" Foreground="White" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold"/>
+                <TextBlock Text="Esc to close" Foreground="{DynamicResource TextDimBrush}" FontSize="{StaticResource FontSizeXS}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="ShortcutsPanel"/>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</Window>

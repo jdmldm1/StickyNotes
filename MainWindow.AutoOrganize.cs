@@ -39,6 +39,9 @@ namespace StickyNotes__
                     return;
                 }
 
+                // Restore point before the AI rewrites categories and tags across every note.
+                await Task.Run(() => BackupHelper.CreateSafetyBackup());
+
                 var sb = new StringBuilder();
                 sb.AppendLine("You are a system organizer. Group these notes into 3 to 5 logical category names (e.g. Work, Personal, Code, Finance). Also, assign 1 to 3 relevant, brief tags to each note.");
                 sb.AppendLine("Respond with ONLY a raw JSON object where keys are note IDs (as strings) and values are objects containing 'category' (string) and 'tags' (array of strings).");

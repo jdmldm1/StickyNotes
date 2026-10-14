@@ -6,7 +6,13 @@
         WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True"
         Loaded="Window_Loaded" Deactivated="Window_Deactivated" PreviewKeyDown="Window_PreviewKeyDown">
 
-    <Border Background="#E6121212" BorderBrush="#33FFFFFF" BorderThickness="1.5" CornerRadius="12">
+    <Border  BorderBrush="#383B82F6" BorderThickness="1.5" CornerRadius="12">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#E6061030" Offset="0"/>
+                <GradientStop Color="#E6030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
         <Border.Effect>
             <DropShadowEffect BlurRadius="25" ShadowDepth="0" Color="Black" Opacity="0.6"/>
         </Border.Effect>
@@ -16,17 +22,17 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Column="0" x:Name="StatusIcon" Text="✏" FontSize="18" VerticalAlignment="Center" Margin="5,0,10,0" Foreground="#0084ff"/>
+            <TextBlock Grid.Column="0" x:Name="StatusIcon" Text="✏" FontSize="18" VerticalAlignment="Center" Margin="5,0,10,0" Foreground="{DynamicResource AccentBrush}"/>
 
             <Grid Grid.Column="1">
-                <TextBox x:Name="CaptureInput" Padding="8,8" FontSize="14" Background="#262626" Foreground="#ffffff" BorderThickness="0" CaretBrush="White">
+                <TextBox Background="#262626" Foreground="#ffffff" x:Name="CaptureInput" Padding="8,8" FontSize="{StaticResource FontSizeL}"   BorderThickness="0" CaretBrush="White">
                     <TextBox.Resources>
                         <Style TargetType="Border">
                             <Setter Property="CornerRadius" Value="6"/>
                         </Style>
                     </TextBox.Resources>
                 </TextBox>
-                <TextBlock IsHitTestVisible="False" Text="Quick note... (Enter to save, Esc to cancel)" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="#8a8a8a" FontSize="13">
+                <TextBlock Foreground="#8a8a8a" IsHitTestVisible="False" Text="Quick note... (Enter to save, Esc to cancel)" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0"  FontSize="13">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed"/>

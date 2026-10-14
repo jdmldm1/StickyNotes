@@ -17,8 +17,8 @@
                 Width="32" Height="104"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Center"
-                Background="#E818181C"
-                BorderBrush="#38FFFFFF"
+ Background="#E8061030"
+ BorderBrush="#38FFFFFF"
                 BorderThickness="1.5,1.5,0,1.5"
                 CornerRadius="16,0,0,16"
                 Cursor="Hand"
@@ -51,16 +51,16 @@
 
                 <!-- Top Grip Dots -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,6">
-                    <Ellipse Width="3" Height="3" Fill="#66FFFFFF" Margin="1,0"/>
-                    <Ellipse Width="3" Height="3" Fill="#66FFFFFF" Margin="1,0"/>
-                    <Ellipse Width="3" Height="3" Fill="#66FFFFFF" Margin="1,0"/>
+                    <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1,0"/>
+                    <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1,0"/>
+                    <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1,0"/>
                 </StackPanel>
 
                 <!-- Chevron pointing left (indicates expanding towards left) -->
                 <TextBlock Grid.Row="1" x:Name="ChevronText" Text="◀"
-                           FontSize="11"
+                           FontSize="{StaticResource FontSizeS}"
                            FontWeight="Bold"
-                           Foreground="#0084ff"
+                           Foreground="{DynamicResource AccentBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,0,0,5"/>
 
@@ -72,9 +72,9 @@
 
                 <!-- Bottom Grip Dots -->
                 <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,2">
-                    <Ellipse Width="3" Height="3" Fill="#66FFFFFF" Margin="1,0"/>
-                    <Ellipse Width="3" Height="3" Fill="#66FFFFFF" Margin="1,0"/>
-                    <Ellipse Width="3" Height="3" Fill="#66FFFFFF" Margin="1,0"/>
+                    <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1,0"/>
+                    <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1,0"/>
+                    <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1,0"/>
                 </StackPanel>
             </Grid>
         </Border>

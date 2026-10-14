@@ -8,7 +8,13 @@
         KeyDown="Window_KeyDown"
         SizeChanged="Window_SizeChanged">
 
-    <Border Background="#F2141414" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="10">
+    <Border  BorderBrush="#383B82F6" BorderThickness="1" CornerRadius="10">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#F2061030" Offset="0"/>
+                <GradientStop Color="#F2030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="40"/>
@@ -29,37 +35,37 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Text="🖼️  Image Viewer" Foreground="#ffffff" FontSize="13" FontWeight="SemiBold"
+                <TextBlock Foreground="#ffffff" Grid.Column="0" Text="🖼️  Image Viewer"  FontSize="13" FontWeight="SemiBold"
                            VerticalAlignment="Center" Margin="14,0,0,0"/>
 
                 <TextBlock Grid.Column="1" x:Name="CopiedText" Text="✅ Copied"
-                           Foreground="#4dd67a" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"
+                            FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#4dd67a"
                            Margin="0,0,10,0" Visibility="Collapsed"/>
 
-                <TextBlock Grid.Column="2" x:Name="ZoomText" Text="100%" Foreground="#aaaaaa" FontSize="11"
+                <TextBlock Foreground="#aaaaaa" Grid.Column="2" x:Name="ZoomText" Text="100%"  FontSize="{StaticResource FontSizeS}"
                            VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="36" TextAlignment="Right"/>
 
                 <Button Grid.Column="3" Content="−" Click="ZoomOutButton_Click" ToolTip="Zoom Out"
                         Width="26" Height="26" Background="Transparent" BorderThickness="0"
-                        Foreground="#e0e0e0" FontSize="14" FontWeight="Bold" Cursor="Hand"/>
+                         FontSize="{StaticResource FontSizeL}" FontWeight="Bold" Cursor="Hand" Foreground="#e0e0e0" AutomationProperties.Name="Zoom Out"/>
 
                 <Button Grid.Column="4" Content="⊡" Click="ZoomResetButton_Click" ToolTip="Fit to Window"
                         Width="26" Height="26" Background="Transparent" BorderThickness="0"
-                        Foreground="#e0e0e0" FontSize="12" Cursor="Hand"/>
+                         FontSize="{StaticResource FontSizeM}" Cursor="Hand" Foreground="#e0e0e0" AutomationProperties.Name="Fit to Window"/>
 
                 <Button Grid.Column="5" Content="+" Click="ZoomInButton_Click" ToolTip="Zoom In"
                         Width="26" Height="26" Background="Transparent" BorderThickness="0"
-                        Foreground="#e0e0e0" FontSize="14" FontWeight="Bold" Cursor="Hand"/>
+                         FontSize="{StaticResource FontSizeL}" FontWeight="Bold" Cursor="Hand" Foreground="#e0e0e0" AutomationProperties.Name="Zoom In"/>
 
-                <Border Grid.Column="6" Width="1" Height="16" Background="#333333" Margin="8,0" VerticalAlignment="Center"/>
+                <Border Background="#333333" Grid.Column="6" Width="1" Height="16"  Margin="8,0" VerticalAlignment="Center"/>
 
                 <Button Grid.Column="7" Content="Copy Image" Click="CopyButton_Click" ToolTip="Copy Image to Clipboard"
-                        Height="26" Padding="8,0" Margin="0,0,6,0" Background="#1a0084ff" BorderThickness="0"
-                        Foreground="#0084ff" FontSize="11" FontWeight="SemiBold" Cursor="Hand"/>
+                        Height="26" Padding="8,0" Margin="0,0,6,0"  BorderThickness="0" Background="#1a3b82f6"
+                        Foreground="{DynamicResource AccentBrush}" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Cursor="Hand" AutomationProperties.Name="Copy Image to Clipboard"/>
 
                 <Button Grid.Column="8" Content="✕" Click="CloseButton_Click" ToolTip="Close (Esc)"
                         Width="30" Height="26" Margin="0,0,6,0" Background="Transparent" BorderThickness="0"
-                        Foreground="#ffffff" FontSize="11" Cursor="Hand"/>
+                         FontSize="{StaticResource FontSizeS}" Cursor="Hand" Foreground="#ffffff" AutomationProperties.Name="Close (Esc)"/>
             </Grid>
 
             <!-- Image Area -->

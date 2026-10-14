@@ -244,7 +244,7 @@ namespace StickyNotes__
         {
             var border = new Border
             {
-                Background = isUser ? new SolidColorBrush(Color.FromRgb(0, 132, 255)) : new SolidColorBrush(Color.FromRgb(40, 40, 40)),
+                Background = isUser ? new SolidColorBrush(Color.FromRgb(59, 130, 246)) : new SolidColorBrush(Color.FromRgb(40, 40, 40)),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(10, 6, 10, 6),
                 Margin = new Thickness(0, 4, 0, 4),

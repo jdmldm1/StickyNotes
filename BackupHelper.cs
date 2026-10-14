@@ -31,6 +31,34 @@ namespace StickyNotes__
             }
         }
 
+        /// <summary>
+        /// Snapshot taken automatically before risky bulk operations (imports, AI reorganise). Keeps the 5 newest.
+        /// Returns the zip path, or null if it could not be created (the caller decides whether to continue).
+        /// </summary>
+        public static string? CreateSafetyBackup()
+        {
+            try
+            {
+                string dir = Path.Combine(AppConfig.AppDir, "backups");
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, $"auto-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+                CreateBackup(path);
+
+                var old = new DirectoryInfo(dir).GetFiles("auto-*.zip");
+                Array.Sort(old, (x, y) => y.CreationTimeUtc.CompareTo(x.CreationTimeUtc));
+                for (int i = 5; i < old.Length; i++)
+                {
+                    try { old[i].Delete(); } catch { }
+                }
+                return path;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error(ex, "CreateSafetyBackup");
+                return null;
+            }
+        }
+
         public static void RestoreBackup(string zipPath)
         {
             string tempDir = Path.Combine(Path.GetTempPath(), "StickyNotesRestore_" + Guid.NewGuid().ToString("N"));

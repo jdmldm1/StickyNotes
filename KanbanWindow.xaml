@@ -11,7 +11,13 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#16161E" BorderBrush="#2A2A3C" BorderThickness="1.5" CornerRadius="12" Margin="6">
+    <Border BorderBrush="#383B82F6"   BorderThickness="1.5" CornerRadius="12" Margin="6">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#F5061030" Offset="0"/>
+                <GradientStop Color="#F5030715" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
         <Border.Effect>
             <DropShadowEffect BlurRadius="24" Direction="270" ShadowDepth="6" Opacity="0.7" Color="#000000"/>
         </Border.Effect>
@@ -24,7 +30,7 @@
             </Grid.RowDefinitions>
 
             <!-- Window Header -->
-            <Border Grid.Row="0" Background="#1C1C26" BorderBrush="#28283A" BorderThickness="0,0,0,1"
+            <Border Background="#1C1C26" BorderBrush="#28283A" Grid.Row="0"   BorderThickness="0,0,0,1"
                     CornerRadius="10,10,0,0" Padding="14,10" MouseLeftButtonDown="Header_MouseLeftButtonDown" Cursor="SizeAll">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -33,23 +39,23 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="📋 " FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="Visual Kanban Board" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <TextBlock x:Name="TotalCardCountText" Text="Loading tasks..." Foreground="#8E8EA0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="📋 " FontSize="{StaticResource FontSizeL}" VerticalAlignment="Center"/>
+                        <TextBlock Foreground="#FFFFFF" Text="Visual Kanban Board"  FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <TextBlock Foreground="#8E8EA0" x:Name="TotalCardCountText" Text="Loading tasks..."  FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="🔄" ToolTip="Refresh Board" Click="Refresh_Click"
-                                Background="Transparent" Foreground="#A0A0B8" BorderThickness="0" FontSize="12" Padding="6,2" Cursor="Hand" Margin="0,0,4,0"/>
-                        <Button Content="🗕" Click="Minimize_Click" Background="Transparent" Foreground="#A0A0B8" BorderThickness="0" FontSize="11" Padding="6,2" Cursor="Hand"/>
-                        <Button Content="🗖" Click="Maximize_Click" Background="Transparent" Foreground="#A0A0B8" BorderThickness="0" FontSize="11" Padding="6,2" Cursor="Hand"/>
-                        <Button Content="✕" Click="Close_Click" Background="Transparent" Foreground="#A0A0B8" BorderThickness="0" FontSize="11" Padding="8,2" Cursor="Hand"/>
+                                Background="Transparent"  BorderThickness="0" FontSize="{StaticResource FontSizeM}" Padding="6,2" Cursor="Hand" Margin="0,0,4,0" Foreground="#A0A0B8" AutomationProperties.Name="Refresh Board"/>
+                        <Button Foreground="#A0A0B8" Content="🗕" Click="Minimize_Click" Background="Transparent"  BorderThickness="0" FontSize="{StaticResource FontSizeS}" Padding="6,2" Cursor="Hand"/>
+                        <Button Foreground="#A0A0B8" Content="🗖" Click="Maximize_Click" Background="Transparent"  BorderThickness="0" FontSize="{StaticResource FontSizeS}" Padding="6,2" Cursor="Hand"/>
+                        <Button Foreground="#A0A0B8" Content="✕" Click="Close_Click" Background="Transparent"  BorderThickness="0" FontSize="{StaticResource FontSizeS}" Padding="8,2" Cursor="Hand"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <!-- Filter & Search Toolbar -->
-            <Border Grid.Row="1" Background="#14141C" BorderBrush="#222230" BorderThickness="0,0,0,1" Padding="14,8">
+            <Border Background="#14141C" BorderBrush="#222230" Grid.Row="1"   BorderThickness="0,0,0,1" Padding="14,8">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="260"/>
@@ -58,13 +64,13 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Search Input -->
-                    <TextBox x:Name="SearchBox" Grid.Column="0" Background="#20202C" Foreground="#FFFFFF"
-                             BorderBrush="#333346" BorderThickness="1" Padding="8,5" FontSize="11" CaretBrush="White"
+                    <TextBox Background="#20202C" Foreground="#FFFFFF" x:Name="SearchBox" Grid.Column="0"  
+                              BorderThickness="1" Padding="8,5" FontSize="{StaticResource FontSizeS}" CaretBrush="White" BorderBrush="#333346"
                              TextChanged="SearchBox_TextChanged" ToolTip="Filter cards across all columns"/>
 
                     <!-- Category Filter -->
                     <ComboBox x:Name="CategoryCombo" Grid.Column="1" Margin="10,0,0,0" Width="150"
-                              Background="#20202C" Foreground="#FFFFFF" BorderBrush="#333346" FontSize="11"
+                                 FontSize="{StaticResource FontSizeS}" Background="#20202C" Foreground="#FFFFFF" BorderBrush="#333346"
                               SelectionChanged="CategoryCombo_SelectionChanged"/>
                 </Grid>
             </Border>
@@ -79,25 +85,25 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Column 1: Backlog & Ideas -->
-                <Border Grid.Column="0" Background="#14141D" BorderBrush="#262638" BorderThickness="1" CornerRadius="8" Margin="4">
+                <Border Background="#14141D" BorderBrush="#262638" Grid.Column="0"   BorderThickness="1" CornerRadius="8" Margin="4">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="#1B1B26" CornerRadius="8,8,0,0" Padding="10,8" BorderBrush="#262638" BorderThickness="0,0,0,1">
+                        <Border Background="#1B1B26" BorderBrush="#262638" Grid.Row="0"  CornerRadius="8,8,0,0" Padding="10,8"  BorderThickness="0,0,0,1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="📥 Backlog / To Do" Foreground="#93C5FD" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
-                                <Border Grid.Column="1" Background="#1E293B" CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="BacklogCountText" Text="0" Foreground="#38BDF8" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Foreground="#93C5FD" Grid.Column="0" Text="📥 Backlog / To Do"  FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
+                                <Border Background="#1E293B" Grid.Column="1"  CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
+                                    <TextBlock Foreground="#38BDF8" x:Name="BacklogCountText" Text="0"  FontSize="{StaticResource FontSizeXS}" FontWeight="Bold"/>
                                 </Border>
                                 <Button Grid.Column="2" Content="+" ToolTip="Add Note to Backlog" Click="AddBacklog_Click"
-                                        Background="Transparent" Foreground="#93C5FD" BorderThickness="0" FontWeight="Bold" FontSize="14" Cursor="Hand" Padding="4,0"/>
+                                        Background="Transparent"  BorderThickness="0" FontWeight="Bold" FontSize="{StaticResource FontSizeL}" Cursor="Hand" Padding="4,0" Foreground="#93C5FD" AutomationProperties.Name="Add Note to Backlog"/>
                             </Grid>
                         </Border>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -107,25 +113,25 @@
                 </Border>
 
                 <!-- Column 2: In Progress -->
-                <Border Grid.Column="1" Background="#14141D" BorderBrush="#262638" BorderThickness="1" CornerRadius="8" Margin="4">
+                <Border Background="#14141D" BorderBrush="#262638" Grid.Column="1"   BorderThickness="1" CornerRadius="8" Margin="4">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="#1B1B26" CornerRadius="8,8,0,0" Padding="10,8" BorderBrush="#262638" BorderThickness="0,0,0,1">
+                        <Border Background="#1B1B26" BorderBrush="#262638" Grid.Row="0"  CornerRadius="8,8,0,0" Padding="10,8"  BorderThickness="0,0,0,1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="⏳ In Progress" Foreground="#FCD34D" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
-                                <Border Grid.Column="1" Background="#2E2415" CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="InProgressCountText" Text="0" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Foreground="#FCD34D" Grid.Column="0" Text="⏳ In Progress"  FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
+                                <Border Background="#2E2415" Grid.Column="1"  CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
+                                    <TextBlock Foreground="#F59E0B" x:Name="InProgressCountText" Text="0"  FontSize="{StaticResource FontSizeXS}" FontWeight="Bold"/>
                                 </Border>
                                 <Button Grid.Column="2" Content="+" ToolTip="Add Note In Progress" Click="AddInProgress_Click"
-                                        Background="Transparent" Foreground="#FCD34D" BorderThickness="0" FontWeight="Bold" FontSize="14" Cursor="Hand" Padding="4,0"/>
+                                        Background="Transparent"  BorderThickness="0" FontWeight="Bold" FontSize="{StaticResource FontSizeL}" Cursor="Hand" Padding="4,0" Foreground="#FCD34D" AutomationProperties.Name="Add Note In Progress"/>
                             </Grid>
                         </Border>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -135,25 +141,25 @@
                 </Border>
 
                 <!-- Column 3: Suspense & Review -->
-                <Border Grid.Column="2" Background="#14141D" BorderBrush="#262638" BorderThickness="1" CornerRadius="8" Margin="4">
+                <Border Background="#14141D" BorderBrush="#262638" Grid.Column="2"   BorderThickness="1" CornerRadius="8" Margin="4">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="#1B1B26" CornerRadius="8,8,0,0" Padding="10,8" BorderBrush="#262638" BorderThickness="0,0,0,1">
+                        <Border Background="#1B1B26" BorderBrush="#262638" Grid.Row="0"  CornerRadius="8,8,0,0" Padding="10,8"  BorderThickness="0,0,0,1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="⚠️ Suspense / Review" Foreground="#FCA5A5" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
-                                <Border Grid.Column="1" Background="#311717" CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="SuspenseCountText" Text="0" Foreground="#EF4444" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Foreground="#FCA5A5" Grid.Column="0" Text="⚠️ Suspense / Review"  FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
+                                <Border Background="#311717" Grid.Column="1"  CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
+                                    <TextBlock Foreground="#EF4444" x:Name="SuspenseCountText" Text="0"  FontSize="{StaticResource FontSizeXS}" FontWeight="Bold"/>
                                 </Border>
                                 <Button Grid.Column="2" Content="+" ToolTip="Add Suspense Note" Click="AddSuspense_Click"
-                                        Background="Transparent" Foreground="#FCA5A5" BorderThickness="0" FontWeight="Bold" FontSize="14" Cursor="Hand" Padding="4,0"/>
+                                        Background="Transparent"  BorderThickness="0" FontWeight="Bold" FontSize="{StaticResource FontSizeL}" Cursor="Hand" Padding="4,0" Foreground="#FCA5A5" AutomationProperties.Name="Add Suspense Note"/>
                             </Grid>
                         </Border>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -163,25 +169,25 @@
                 </Border>
 
                 <!-- Column 4: Done -->
-                <Border Grid.Column="3" Background="#14141D" BorderBrush="#262638" BorderThickness="1" CornerRadius="8" Margin="4">
+                <Border Background="#14141D" BorderBrush="#262638" Grid.Column="3"   BorderThickness="1" CornerRadius="8" Margin="4">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="#1B1B26" CornerRadius="8,8,0,0" Padding="10,8" BorderBrush="#262638" BorderThickness="0,0,0,1">
+                        <Border Background="#1B1B26" BorderBrush="#262638" Grid.Row="0"  CornerRadius="8,8,0,0" Padding="10,8"  BorderThickness="0,0,0,1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="✅ Completed" Foreground="#86EFAC" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
-                                <Border Grid.Column="1" Background="#142A1D" CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="DoneCountText" Text="0" Foreground="#22C55E" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Foreground="#86EFAC" Grid.Column="0" Text="✅ Completed"  FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
+                                <Border Background="#142A1D" Grid.Column="1"  CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center">
+                                    <TextBlock Foreground="#22C55E" x:Name="DoneCountText" Text="0"  FontSize="{StaticResource FontSizeXS}" FontWeight="Bold"/>
                                 </Border>
                                 <Button Grid.Column="2" Content="+" ToolTip="Add Completed Note" Click="AddDone_Click"
-                                        Background="Transparent" Foreground="#86EFAC" BorderThickness="0" FontWeight="Bold" FontSize="14" Cursor="Hand" Padding="4,0"/>
+                                        Background="Transparent"  BorderThickness="0" FontWeight="Bold" FontSize="{StaticResource FontSizeL}" Cursor="Hand" Padding="4,0" Foreground="#86EFAC" AutomationProperties.Name="Add Completed Note"/>
                             </Grid>
                         </Border>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -192,10 +198,10 @@
             </Grid>
 
             <!-- Bottom Status -->
-            <Border Grid.Row="3" Background="#101018" BorderBrush="#20FFFFFF" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" Padding="14,6">
+            <Border Background="#101018" Grid.Row="3"  BorderBrush="{DynamicResource FillSubtleBrush}" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" Padding="14,6">
                 <Grid>
                     <TextBlock Text="💡 Drag cards or use ◀ / ▶ arrows to move items across stages. Double-click any card to open note."
-                               Foreground="#64748B" FontSize="10" VerticalAlignment="Center"/>
+                                FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center" Foreground="#64748B"/>
                 </Grid>
             </Border>
         </Grid>

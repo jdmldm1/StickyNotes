@@ -9,6 +9,12 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>app_icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Ahead-of-time compile on publish (needs a RuntimeIdentifier, which the release workflow passes): much faster cold start for a tray app -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
+    <!-- DPI awareness is declared in app.manifest (WPF); the WinForms analyzer wants ApplicationHighDpiMode instead, which only applies to WinForms startup -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

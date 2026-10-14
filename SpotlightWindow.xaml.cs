@@ -38,6 +38,8 @@ namespace StickyNotes__
             ("/snip",     "Take a region screenshot",            "Win+Alt+S"),
             ("/capture",  "Open Quick Capture",                  "Win+Alt+Q"),
             ("/clipboard", "Open Clipboard History",             "─"),
+            ("/settings", "Open Settings",                       "─"),
+            ("/shortcuts", "Show keyboard shortcuts",            "F1"),
         };
 
         public void FocusSearch()
@@ -413,6 +415,12 @@ namespace StickyNotes__
                     break;
                 case "/clipboard":
                     _mainWnd.OpenClipboardPicker();
+                    break;
+                case "/settings":
+                    _mainWnd.OpenSettingsWindow();
+                    break;
+                case "/shortcuts":
+                    _mainWnd.ShowShortcuts();
                     break;
             }
         }

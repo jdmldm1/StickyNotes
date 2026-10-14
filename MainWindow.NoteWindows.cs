@@ -49,6 +49,11 @@ namespace StickyNotes__
             var noteWindow = OpenNoteWindow(noteId);
             noteWindow.FocusTitle();
         }
+        public void ShowShortcuts()
+        {
+            new ShortcutsWindow().Show();
+        }
+
         private void SpotlightButton_Click(object sender, RoutedEventArgs e)
         {
             ToggleSpotlight();
@@ -293,6 +298,21 @@ namespace StickyNotes__
             var menu = new ContextMenu();
             menu.Style = (Style)FindResource(typeof(ContextMenu));
 
+            // Quick capture actions live here now (they used to be three extra buttons in the action row)
+            var meetingItem = new MenuItem { Header = "📅  Meeting note   (Win+Alt+M)" };
+            meetingItem.Click += (s2, a2) => MeetingNoteButton_Click(this, new RoutedEventArgs());
+            menu.Items.Add(meetingItem);
+
+            var tabsItem = new MenuItem { Header = "🔗  Save open browser tabs   (Win+Alt+T)" };
+            tabsItem.Click += (s2, a2) => SaveBrowserTabs();
+            menu.Items.Add(tabsItem);
+
+            var filesItem = new MenuItem { Header = "📎  Save files to a note   (Win+Alt+F)" };
+            filesItem.Click += (s2, a2) => SaveFilesToNewNote();
+            menu.Items.Add(filesItem);
+
+            menu.Items.Add(new Separator());
+
             var builtInHeader = new MenuItem { Header = "Built-in Templates", IsEnabled = false, FontWeight = FontWeights.Bold };
             menu.Items.Add(builtInHeader);
 
@@ -319,6 +339,22 @@ namespace StickyNotes__
                     menu.Items.Add(item);
                 }
             }
+
+            menu.Items.Add(new Separator());
+            if (OutlookInteropHelper.IsOutlookInstalled())
+            {
+                var outlookCalItem = new MenuItem { Header = "📅  From Today's Outlook Calendar..." };
+                outlookCalItem.Click += (s, args) =>
+                {
+                    var picker = new OutlookCalendarPickerWindow(this) { Owner = this };
+                    picker.ShowDialog();
+                };
+                menu.Items.Add(outlookCalItem);
+            }
+
+            var syncVaultItem = new MenuItem { Header = "☁️  Sync Markdown Vault to OneDrive..." };
+            syncVaultItem.Click += (s, args) => SyncVaultToOneDrive();
+            menu.Items.Add(syncVaultItem);
 
             menu.Items.Add(new Separator());
             var moreItem = new MenuItem { Header = "📋  Manage Templates..." };
@@ -493,6 +529,20 @@ namespace StickyNotes__
                 OpenTeamsMeetingWindow();
             };
             menu.Items.Add(teamsItem);
+
+            menu.Items.Add(new Separator());
+
+            var shortcutsItem = new MenuItem { Header = "⌨  Keyboard shortcuts   (F1)" };
+            shortcutsItem.Click += (s2, a2) => ShowShortcuts();
+            menu.Items.Add(shortcutsItem);
+
+            var trayItem = new MenuItem { Header = "⬇  Minimize to tray" };
+            trayItem.Click += (s2, a2) => MinimizeToTray();
+            menu.Items.Add(trayItem);
+
+            var exitItem = new MenuItem { Header = "✕  Exit StickyNotes++" };
+            exitItem.Click += (s2, a2) => ExitApplication();
+            menu.Items.Add(exitItem);
 
             menu.PlacementTarget = sender as UIElement;
             menu.IsOpen = true;

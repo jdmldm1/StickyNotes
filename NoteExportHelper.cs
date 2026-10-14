@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Windows;
@@ -118,7 +118,7 @@ namespace StickyNotes__
             }
         }
 
-        public static void WriteDocx(string path, string title, List<ExportBlock> blocks)
+        public static void WriteDocx(string path, string title, List<ExportBlock> blocks, string? classification = null)
         {
             using var document = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Create(
                 path, DocumentFormat.OpenXml.WordprocessingDocumentType.Document);
@@ -126,6 +126,62 @@ namespace StickyNotes__
             var mainPart = document.AddMainDocumentPart();
             mainPart.Document = new W.Document();
             var body = mainPart.Document.AppendChild(new W.Body());
+
+            bool hasClassification = !string.IsNullOrWhiteSpace(classification);
+            string classText = (classification ?? "").ToUpperInvariant().Trim();
+
+            // Top Classification Banner for DoD / CUI
+            if (hasClassification)
+            {
+                var topBannerPara = new W.Paragraph();
+                topBannerPara.ParagraphProperties = new W.ParagraphProperties(
+                    new W.Justification { Val = W.JustificationValues.Center },
+                    new W.SpacingBetweenLines { After = "180" }
+                );
+                var bannerRun = new W.Run(
+                    new W.RunProperties(
+                        new W.Bold(),
+                        new W.FontSize { Val = "22" },
+                        new W.Color { Val = classText.Contains("CUI") ? "5C2D91" : (classText.Contains("SECRET") ? "C8102E" : "007A3D") }
+                    ),
+                    new W.Text(classText) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }
+                );
+                topBannerPara.AppendChild(bannerRun);
+                body.AppendChild(topBannerPara);
+
+                // CUI Designation Indicator Box if CUI
+                if (classText.Contains("CUI"))
+                {
+                    var indicatorPara = new W.Paragraph();
+                    indicatorPara.ParagraphProperties = new W.ParagraphProperties(
+                        new W.ParagraphBorders(
+                            new W.TopBorder { Val = W.BorderValues.Single, Size = 6, Space = 1, Color = "5C2D91" },
+                            new W.BottomBorder { Val = W.BorderValues.Single, Size = 6, Space = 1, Color = "5C2D91" },
+                            new W.LeftBorder { Val = W.BorderValues.Single, Size = 6, Space = 1, Color = "5C2D91" },
+                            new W.RightBorder { Val = W.BorderValues.Single, Size = 6, Space = 1, Color = "5C2D91" }
+                        ),
+                        new W.SpacingBetweenLines { After = "240" },
+                        new W.Indentation { Left = "360", Right = "360" }
+                    );
+                    var textLines = new[]
+                    {
+                        "CONTROLLED BY: Department of Defense",
+                        $"CUI CATEGORY: {classText}",
+                        "DISTRIBUTION: Distribution Statement C / Authorized DoD Personnel",
+                        $"DATE: {DateTime.Now:yyyy-MM-dd}"
+                    };
+                    foreach (var l in textLines)
+                    {
+                        var run = new W.Run(
+                            new W.RunProperties(new W.FontSize { Val = "18" }, new W.RunFonts { Ascii = "Consolas" }),
+                            new W.Text(l) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve },
+                            new W.Break()
+                        );
+                        indicatorPara.AppendChild(run);
+                    }
+                    body.AppendChild(indicatorPara);
+                }
+            }
 
             var titleRun = new W.Run(
                 new W.RunProperties(new W.Bold(), new W.FontSize { Val = "36" }),
@@ -167,20 +223,74 @@ namespace StickyNotes__
 
                 body.AppendChild(para);
             }
+
+            // Bottom classification banner
+            if (hasClassification)
+            {
+                var botBannerPara = new W.Paragraph();
+                botBannerPara.ParagraphProperties = new W.ParagraphProperties(
+                    new W.Justification { Val = W.JustificationValues.Center },
+                    new W.SpacingBetweenLines { Before = "240" }
+                );
+                var bannerRun = new W.Run(
+                    new W.RunProperties(
+                        new W.Bold(),
+                        new W.FontSize { Val = "22" },
+                        new W.Color { Val = classText.Contains("CUI") ? "5C2D91" : (classText.Contains("SECRET") ? "C8102E" : "007A3D") }
+                    ),
+                    new W.Text(classText) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }
+                );
+                botBannerPara.AppendChild(bannerRun);
+                body.AppendChild(botBannerPara);
+            }
         }
 
-        public static void WritePdf(string path, string title, List<ExportBlock> blocks)
+        public static void WritePdf(string path, string title, List<ExportBlock> blocks, string? classification = null)
         {
+            bool hasClassification = !string.IsNullOrWhiteSpace(classification);
+            string classText = (classification ?? "").ToUpperInvariant().Trim();
+
+            string bannerColor = classText.Contains("CUI")
+                ? "#5C2D91"
+                : (classText.Contains("SECRET") ? "#C8102E" : "#007A3D");
+
             QuestPDF.Fluent.Document.Create(container =>
             {
                 container.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(40);
+                    page.Margin(36);
                     page.DefaultTextStyle(x => x.FontSize(11));
+
+                    if (hasClassification)
+                    {
+                        page.Header().AlignCenter().PaddingBottom(12).Row(r =>
+                        {
+                            r.RelativeItem().Background(bannerColor).PaddingVertical(4).AlignCenter()
+                                .Text(classText).Bold().FontColor(QuestPDF.Helpers.Colors.White).FontSize(9);
+                        });
+
+                        page.Footer().AlignCenter().PaddingTop(12).Row(r =>
+                        {
+                            r.RelativeItem().Background(bannerColor).PaddingVertical(4).AlignCenter()
+                                .Text(classText).Bold().FontColor(QuestPDF.Helpers.Colors.White).FontSize(9);
+                        });
+                    }
 
                     page.Content().Column(col =>
                     {
+                        if (hasClassification && classText.Contains("CUI"))
+                        {
+                            col.Item().Border(1).BorderColor("#5C2D91").Padding(8).Column(cuiBox =>
+                            {
+                                cuiBox.Item().Text("CONTROLLED BY: Department of Defense").FontSize(8.5f).FontFamily("Consolas");
+                                cuiBox.Item().Text($"CUI CATEGORY: {classText}").FontSize(8.5f).FontFamily("Consolas");
+                                cuiBox.Item().Text("DISTRIBUTION: Distribution Statement C / Authorized DoD Personnel").FontSize(8.5f).FontFamily("Consolas");
+                                cuiBox.Item().Text($"DATE: {DateTime.Now:yyyy-MM-dd}").FontSize(8.5f).FontFamily("Consolas");
+                            });
+                            col.Item().PaddingBottom(12);
+                        }
+
                         col.Item().Text(title).Bold().FontSize(20);
                         col.Item().PaddingBottom(10);
 

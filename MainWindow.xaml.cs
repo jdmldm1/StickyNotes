@@ -25,6 +25,14 @@ namespace StickyNotes__
         public MainWindow()
         {
             InitializeComponent();
+
+            // Opt-in system backdrop: DWM can only draw it behind a non-layered window, so drop AllowsTransparency
+            // (must happen before the window is shown). Applied in Window_SourceInitialized.
+            if (SettingsService.Current.UseMicaBackdrop && Win32Helper.IsBackdropSupported)
+            {
+                AllowsTransparency = false;
+                _useBackdrop = true;
+            }
             try
             {
                 var dpi = VisualTreeHelper.GetDpi(this);
@@ -56,11 +64,8 @@ namespace StickyNotes__
             RenderRecentNotes();
             RenderSavedPresets();
             RenderCategoryJumpRail();
-            if (SettingsService.Current.ShowHeatmap)
-            {
-                HeatmapContainer.Visibility = Visibility.Visible;
-                RenderActivityHeatmap();
-            }
+            // The activity graph always starts collapsed (it takes a lot of room); the Heatmap chip opens it on demand.
+            HeatmapContainer.Visibility = Visibility.Collapsed;
 
             if (SettingsService.Current.StartCollapsed)
             {

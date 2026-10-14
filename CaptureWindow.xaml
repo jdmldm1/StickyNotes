@@ -13,13 +13,13 @@
             <Image x:Name="BackgroundImage" Stretch="None"/>
             
             <!-- Semi-transparent overlay to dim the screen -->
-            <Rectangle x:Name="DimOverlay" Fill="#60000000"/>
+            <Rectangle Fill="#60000000" x:Name="DimOverlay" />
             
             <!-- Cropped screenshot segment displaying over the dim layer -->
             <Image x:Name="CroppedImageDisplay" Stretch="None" Visibility="Collapsed"/>
             
             <!-- Selection border rectangle -->
-            <Rectangle x:Name="SelectionBorder" Stroke="#0084ff" StrokeThickness="2" Visibility="Collapsed"/>
+            <Rectangle x:Name="SelectionBorder" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" Visibility="Collapsed"/>
         </Canvas>
     </Grid>
 </Window>

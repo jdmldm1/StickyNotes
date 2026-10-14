@@ -1,0 +1,33 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Single source of truth for the app palette, type scale, spacing and icons.
+         Reference with {DynamicResource ...} (brushes) / {StaticResource ...} (sizes). -->
+
+    <!-- Palette -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#0084ff"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#ff5252"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1a1a1a"/>
+    <SolidColorBrush x:Key="StrokeBrush" Color="#33ffffff"/>
+    <SolidColorBrush x:Key="FillSubtleBrush" Color="#20ffffff"/>
+    <SolidColorBrush x:Key="TextSoftBrush" Color="#88ffffff"/>
+    <SolidColorBrush x:Key="TextDimBrush" Color="#66ffffff"/>
+    <SolidColorBrush x:Key="TextFaintBrush" Color="#55ffffff"/>
+
+    <!-- Type scale (nothing below XS) -->
+    <sys:Double x:Key="FontSizeXS">10</sys:Double>
+    <sys:Double x:Key="FontSizeS">11</sys:Double>
+    <sys:Double x:Key="FontSizeM">12</sys:Double>
+    <sys:Double x:Key="FontSizeL">14</sys:Double>
+    <sys:Double x:Key="FontSizeXL">16</sys:Double>
+
+    <!-- Spacing scale -->
+    <Thickness x:Key="SpaceXS">4</Thickness>
+    <Thickness x:Key="SpaceS">8</Thickness>
+    <Thickness x:Key="SpaceM">12</Thickness>
+    <Thickness x:Key="SpaceL">16</Thickness>
+
+    <!-- Icon font: Segoe Fluent Icons on Windows 11, Segoe MDL2 Assets on Windows 10 -->
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+</ResourceDictionary>

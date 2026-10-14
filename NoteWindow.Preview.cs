@@ -29,7 +29,7 @@ namespace StickyNotes__
 
             if (_isMarkdownPreviewActive)
             {
-                PreviewToggleButton.Content = "✏";
+                PreviewToggleButton.Content = "\uE70F"; // Edit
                 PreviewToggleButton.ToolTip = "Edit Note";
 
                 EditorScrollViewer.Visibility = Visibility.Collapsed;
@@ -39,7 +39,7 @@ namespace StickyNotes__
             }
             else
             {
-                PreviewToggleButton.Content = "👁";
+                PreviewToggleButton.Content = "\uE7B3"; // View
                 PreviewToggleButton.ToolTip = "Toggle Markdown Preview";
 
                 EditorScrollViewer.Visibility = Visibility.Visible;

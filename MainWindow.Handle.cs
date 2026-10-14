@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 
@@ -142,7 +143,6 @@ namespace StickyNotes__
             this.Left = screenWidth;
             this.Topmost = true;
             this.Show();
-            if (_isNotesListDirty) RefreshNotesList();
 
             _isAnimating = true;
             var anim = new DoubleAnimation
@@ -158,6 +158,8 @@ namespace StickyNotes__
                 this.BeginAnimation(Window.LeftProperty, null);
                 this.Left = targetLeft;
                 _isAnimating = false;
+                // Refresh after the slide so list rebuilds never hitch the animation.
+                if (_isNotesListDirty) RefreshNotesList();
             };
 
             this.BeginAnimation(Window.LeftProperty, anim);
@@ -203,7 +205,6 @@ namespace StickyNotes__
             this.Left = screenWidth;
             this.Topmost = true;
             this.Show();
-            if (_isNotesListDirty) RefreshNotesList();
 
             var anim = new DoubleAnimation
             {
@@ -218,6 +219,8 @@ namespace StickyNotes__
                 this.BeginAnimation(Window.LeftProperty, null);
                 this.Left = targetLeft;
                 _isAnimating = false;
+                // Refresh after the slide so list rebuilds never hitch the animation.
+                if (_isNotesListDirty) RefreshNotesList();
 
                 if (SettingsService.Current.ReserveScreenSpace)
                 {
@@ -341,6 +344,44 @@ namespace StickyNotes__
             CollapseSidebar(animate: true);
         }
 
+        private void NotesListBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers == ModifierKeys.None && TryHandleListNavigationKey(e.Key))
+                e.Handled = true;
+        }
+
+        private bool TryHandleListNavigationKey(Key key)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None) return false;
+            switch (key)
+            {
+                case Key.Down: MoveListSelection(1); return true;
+                case Key.Up: MoveListSelection(-1); return true;
+                case Key.PageDown: MoveListSelection(8); return true;
+                case Key.PageUp: MoveListSelection(-8); return true;
+                case Key.Home: SelectListIndex(0); return true;
+                case Key.End: SelectListIndex(NotesListBox.Items.Count - 1); return true;
+                default: return false;
+            }
+        }
+
+        private void MoveListSelection(int delta)
+        {
+            if (NotesListBox == null || NotesListBox.Items.Count == 0) return;
+            int current = NotesListBox.SelectedIndex;
+            // Nothing selected yet: Down starts at the top, Up at the bottom.
+            int target = current < 0 ? (delta > 0 ? 0 : NotesListBox.Items.Count - 1) : current + delta;
+            SelectListIndex(target);
+        }
+
+        private void SelectListIndex(int index)
+        {
+            if (NotesListBox == null || NotesListBox.Items.Count == 0) return;
+            index = Math.Clamp(index, 0, NotesListBox.Items.Count - 1);
+            NotesListBox.SelectedIndex = index;
+            NotesListBox.ScrollIntoView(NotesListBox.SelectedItem);
+        }
+
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Escape)
@@ -354,6 +395,117 @@ namespace StickyNotes__
                     CollapseSidebar(animate: true);
                 }
                 e.Handled = true;
+                return;
+            }
+
+            // Ctrl+K opens Spotlight (search + "/" commands); F1 shows the shortcut list
+            if (e.Key == Key.K && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                ToggleSpotlight();
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.F1 || (e.Key == Key.OemQuestion && Keyboard.Modifiers == ModifierKeys.Shift && Keyboard.FocusedElement is not TextBox))
+            {
+                ShowShortcuts();
+                e.Handled = true;
+                return;
+            }
+
+            // Global search focus shortcut: Ctrl+F
+            if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                if (SearchTextBox != null)
+                {
+                    SearchTextBox.Focus();
+                    SearchTextBox.SelectAll();
+                    e.Handled = true;
+                    return;
+                }
+            }
+
+            // Alt+C toggles Category Drawer
+            if ((e.SystemKey == Key.C && (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt) ||
+                (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt))
+            {
+                if (CategoryDrawerBorder != null)
+                {
+                    bool isVisible = CategoryDrawerBorder.Visibility == Visibility.Visible;
+                    CategoryDrawerBorder.Visibility = isVisible ? Visibility.Collapsed : Visibility.Visible;
+                    if (!isVisible) RefreshNavigationDrawer();
+                    e.Handled = true;
+                    return;
+                }
+            }
+
+            // Down arrow in the search box hands focus to the results list
+            if (e.Key == Key.Down && Keyboard.FocusedElement == SearchTextBox && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                MoveListSelection(1);
+                NotesListBox.Focus();
+                e.Handled = true;
+                return;
+            }
+
+            // If focus is inside a TextBox (like SearchTextBox), let standard text editing occur
+            if (Keyboard.FocusedElement is TextBox)
+            {
+                return;
+            }
+
+            if (TryHandleListNavigationKey(e.Key))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            // Spacebar = Quick Look preview
+            if (e.Key == Key.Space)
+            {
+                OpenQuickLookForSelectedNote();
+                e.Handled = true;
+                return;
+            }
+
+            // Enter = Open selected note
+            if (e.Key == Key.Enter)
+            {
+                if (NotesListBox?.SelectedItem is NoteGroupHeaderViewModel header)
+                {
+                    ToggleGroup(header);
+                    e.Handled = true;
+                    return;
+                }
+
+                if (NotesListBox?.SelectedItem is NoteCardViewModel vm)
+                {
+                    OpenNoteWindow(vm.Id);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
+            // F = Toggle favorite on selected note
+            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                if (NotesListBox?.SelectedItem is NoteCardViewModel vm)
+                {
+                    DatabaseHelper.SetFavorite(vm.Id, !vm.IsFavorite);
+                    RefreshNotesList();
+                    e.Handled = true;
+                    return;
+                }
+            }
+
+            // Delete = Delete selected note
+            if (e.Key == Key.Delete)
+            {
+                if (NotesListBox?.SelectedItem is NoteCardViewModel vm)
+                {
+                    DeleteNoteWithUndo(vm.Id);
+                    e.Handled = true;
+                    return;
+                }
             }
         }
 

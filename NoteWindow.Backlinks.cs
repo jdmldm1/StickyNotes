@@ -34,8 +34,8 @@ namespace StickyNotes__
                 {
                     var chip = new Border
                     {
-                        Background = new SolidColorBrush(Color.FromArgb(50, 0, 132, 255)),
-                        BorderBrush = new SolidColorBrush(Color.FromArgb(100, 0, 132, 255)),
+                        Background = new SolidColorBrush(Color.FromArgb(50, 59, 130, 246)),
+                        BorderBrush = new SolidColorBrush(Color.FromArgb(100, 59, 130, 246)),
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(8, 3, 8, 3),

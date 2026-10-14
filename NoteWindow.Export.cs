@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -136,9 +136,9 @@ namespace StickyNotes__
             {
                 var blocks = NoteExportHelper.ExtractExportBlocks(NoteRichTextBox.Document);
                 if (isDocx)
-                    NoteExportHelper.WriteDocx(dialog.FileName, title, blocks);
+                    NoteExportHelper.WriteDocx(dialog.FileName, title, blocks, _note.Classification);
                 else
-                    NoteExportHelper.WritePdf(dialog.FileName, title, blocks);
+                    NoteExportHelper.WritePdf(dialog.FileName, title, blocks, _note.Classification);
 
                 MessageBox.Show("Note exported successfully!", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -147,6 +147,102 @@ namespace StickyNotes__
                 MessageBox.Show($"Export failed: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
+        public void EmailNoteViaOutlook()
+        {
+            if (!OutlookInteropHelper.IsOutlookInstalled())
+            {
+                MessageBox.Show("Microsoft Outlook is not detected on this system.", "Outlook Integration", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string title = string.IsNullOrWhiteSpace(_note.Title) ? "Sticky Note" : _note.Title;
+            string plainText = new TextRange(NoteRichTextBox.Document.ContentStart, NoteRichTextBox.Document.ContentEnd).Text;
+
+            var sbHtml = new StringBuilder();
+            sbHtml.Append("<div style='font-family:Segoe UI, Calibri, sans-serif; font-size:11pt;'>");
+
+            if (!string.IsNullOrEmpty(_note.Classification))
+            {
+                string classColor = _note.Classification.Contains("CUI", StringComparison.OrdinalIgnoreCase)
+                    ? "#5C2D91"
+                    : (_note.Classification.Contains("SECRET", StringComparison.OrdinalIgnoreCase) ? "#C8102E" : "#007A3D");
+
+                sbHtml.Append($"<div style='background-color:{classColor}; color:white; font-weight:bold; text-align:center; padding:4px; font-size:10pt; margin-bottom:12px;'>{_note.Classification.ToUpperInvariant()}</div>");
+            }
+
+            sbHtml.Append($"<h2 style='color:#0066cc; margin-bottom:8px;'>{System.Net.WebUtility.HtmlEncode(title)}</h2>");
+
+            string htmlBody = System.Net.WebUtility.HtmlEncode(plainText)
+                .Replace("\r\n", "<br/>")
+                .Replace("\n", "<br/>")
+                .Replace("  ", "&nbsp;&nbsp;");
+
+            sbHtml.Append($"<div>{htmlBody}</div>");
+
+            if (!string.IsNullOrEmpty(_note.Classification))
+            {
+                string classColor = _note.Classification.Contains("CUI", StringComparison.OrdinalIgnoreCase)
+                    ? "#5C2D91"
+                    : (_note.Classification.Contains("SECRET", StringComparison.OrdinalIgnoreCase) ? "#C8102E" : "#007A3D");
+
+                sbHtml.Append($"<div style='background-color:{classColor}; color:white; font-weight:bold; text-align:center; padding:4px; font-size:10pt; margin-top:16px;'>{_note.Classification.ToUpperInvariant()}</div>");
+            }
+
+            sbHtml.Append("</div>");
+
+            var attachments = DatabaseHelper.GetNoteAttachments(_noteId);
+            var paths = attachments.Select(a => a.FilePath).Where(File.Exists).ToList();
+            if (!string.IsNullOrEmpty(_note.ImagePath) && File.Exists(_note.ImagePath))
+            {
+                paths.Add(_note.ImagePath);
+            }
+
+            bool success = OutlookInteropHelper.CreateDraftEmail(title, sbHtml.ToString(), paths, display: true);
+            var main = Owner as MainWindow ?? Application.Current.MainWindow as MainWindow;
+            if (success)
+            {
+                main?.ShowStatusToast("Outlook draft email opened ✉️");
+            }
+            else
+            {
+                MessageBox.Show("Could not launch Outlook draft.", "Outlook Integration", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        public void CreateOutlookTaskFromNote()
+        {
+            if (!OutlookInteropHelper.IsOutlookInstalled())
+            {
+                MessageBox.Show("Microsoft Outlook is not detected on this system.", "Outlook Integration", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string title = string.IsNullOrWhiteSpace(_note.Title) ? "Sticky Note Action Item" : _note.Title;
+            string plainText = new TextRange(NoteRichTextBox.Document.ContentStart, NoteRichTextBox.Document.ContentEnd).Text;
+
+            bool success = OutlookInteropHelper.CreateOutlookTask(title, plainText, DateTime.Today.AddDays(1));
+            var main = Owner as MainWindow ?? Application.Current.MainWindow as MainWindow;
+            if (success)
+            {
+                main?.ShowStatusToast("Outlook task created ✓");
+            }
+            else
+            {
+                MessageBox.Show("Could not create Outlook task.", "Outlook Integration", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        public void InsertPortionMarking(string marking)
+        {
+            var selection = NoteRichTextBox.Selection;
+            if (selection != null)
+            {
+                selection.Text = marking + " ";
+                NoteRichTextBox.CaretPosition = selection.End;
+            }
+        }
+
         private static string SanitizeFileName(string name)
         {
             foreach (char c in Path.GetInvalidFileNameChars())

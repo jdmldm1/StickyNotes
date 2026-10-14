@@ -54,8 +54,28 @@ namespace StickyNotes__
             RegisterAllHotKeys();
 
             Win32Helper.DwmSetWindowAttribute(wndHelper.Handle, Win32Helper.DWMWA_USE_IMMERSIVE_DARK_MODE, ref _darkModeValue, sizeof(int));
+            ApplyBackdropIfEnabled(source);
         }
         private int _darkModeValue = 1;
+        private bool _useBackdrop;
+
+        private void ApplyBackdropIfEnabled(HwndSource source)
+        {
+            if (!_useBackdrop) return;
+            // The WPF surface must be fully transparent so the DWM backdrop shows through.
+            if (source.CompositionTarget != null) source.CompositionTarget.BackgroundColor = Colors.Transparent;
+            if (Win32Helper.ApplyBackdrop(source.Handle, Win32Helper.DWMSBT_TRANSIENTWINDOW))
+            {
+                // Keep the navy gradient (thinned in ApplySidebarOpacity); DWM rounds the corners itself.
+                ApplySidebarOpacity(SettingsService.Current.SidebarOpacity > 0 ? SettingsService.Current.SidebarOpacity : 0.9);
+                MainWindowBorder.CornerRadius = new CornerRadius(8);
+            }
+            else
+            {
+                // Could not enable the backdrop: keep the normal opaque-ish look.
+                _useBackdrop = false;
+            }
+        }
         private IntPtr WndProcHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             const int WM_ACTIVATE = 0x0006;

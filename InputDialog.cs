@@ -25,7 +25,7 @@ namespace StickyNotes__
             var border = new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0, 132, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
                 BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(15)
@@ -68,7 +68,7 @@ namespace StickyNotes__
                 Width = 70,
                 Height = 26,
                 Margin = new Thickness(0, 0, 8, 0),
-                Background = new SolidColorBrush(Color.FromRgb(0, 132, 255)),
+                Background = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
                 Foreground = Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.Bold,

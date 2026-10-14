@@ -591,6 +591,73 @@ namespace StickyNotes__
             }
         }
 
+        /// <summary>
+        /// Re-inserts a note that was just deleted (same id) together with its tags and attachment records,
+        /// so "Undo" brings back exactly what was removed. Attachment files are not deleted by DeleteNote,
+        /// so only the database rows need restoring.
+        /// </summary>
+        public static bool RestoreNote(Note note, List<string> tags, List<NoteAttachment> attachments)
+        {
+            try
+            {
+                using (var conn = new SqliteConnection(GetConnectionString()))
+                {
+                    conn.Open();
+                    var cmd = conn.CreateCommand();
+                    cmd.CommandText = @"
+                        INSERT INTO notes (id, title, content, plain_text, image_path, ocr_text, color,
+                                           is_pinned_desktop, is_popped_out, x, y, w, h, canvas_x, canvas_y,
+                                           category, is_favorite, is_template, is_secure, classification, created_at)
+                        VALUES ($id, $title, $content, $plain_text, $image_path, $ocr_text, $color,
+                                $is_pinned, $is_popped, $x, $y, $w, $h, $canvas_x, $canvas_y,
+                                $category, $is_favorite, $is_template, $is_secure, $classification, $created_at);";
+                    cmd.Parameters.AddWithValue("$id", note.Id);
+                    cmd.Parameters.AddWithValue("$title", note.Title);
+                    cmd.Parameters.AddWithValue("$content", note.Content);
+                    cmd.Parameters.AddWithValue("$plain_text", note.PlainText ?? "");
+                    cmd.Parameters.AddWithValue("$image_path", (object?)note.ImagePath ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$ocr_text", (object?)note.OcrText ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$color", note.Color);
+                    cmd.Parameters.AddWithValue("$is_pinned", note.IsPinnedDesktop ? 1 : 0);
+                    cmd.Parameters.AddWithValue("$is_popped", 0);
+                    cmd.Parameters.AddWithValue("$x", (object?)note.X ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$y", (object?)note.Y ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$w", (object?)note.W ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$h", (object?)note.H ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$canvas_x", note.CanvasX);
+                    cmd.Parameters.AddWithValue("$canvas_y", note.CanvasY);
+                    cmd.Parameters.AddWithValue("$category", note.Category);
+                    cmd.Parameters.AddWithValue("$is_favorite", note.IsFavorite ? 1 : 0);
+                    cmd.Parameters.AddWithValue("$is_template", note.IsTemplate ? 1 : 0);
+                    cmd.Parameters.AddWithValue("$is_secure", note.IsSecure ? 1 : 0);
+                    cmd.Parameters.AddWithValue("$classification", (object?)note.Classification ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$created_at", note.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+                    cmd.ExecuteNonQuery();
+
+                    foreach (var att in attachments)
+                    {
+                        var attCmd = conn.CreateCommand();
+                        attCmd.CommandText = "INSERT INTO note_attachments (note_id, file_name, file_path) VALUES ($note, $name, $path);";
+                        attCmd.Parameters.AddWithValue("$note", note.Id);
+                        attCmd.Parameters.AddWithValue("$name", att.FileName);
+                        attCmd.Parameters.AddWithValue("$path", att.FilePath);
+                        attCmd.ExecuteNonQuery();
+                    }
+                }
+
+                foreach (var tag in tags)
+                {
+                    AddTagToNote(note.Id, tag);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error(ex, "RestoreNote");
+                return false;
+            }
+        }
+
         public static void ClearAllNotes()
         {
             var attachmentPaths = new List<string>();
@@ -693,8 +760,13 @@ namespace StickyNotes__
 
                 if (!string.IsNullOrEmpty(searchQuery))
                 {
-                    conditions.Add("(n.title LIKE $search OR n.plain_text LIKE $search OR n.ocr_text LIKE $search OR n.id IN (SELECT note_id FROM note_attachments WHERE ocr_text LIKE $search))");
-                    cmd.Parameters.AddWithValue("$search", $"%{searchQuery}%");
+                    var searchTokens = searchQuery.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    for (int i = 0; i < searchTokens.Length; i++)
+                    {
+                        string paramName = $"$search{i}";
+                        conditions.Add($"(n.title LIKE {paramName} OR n.plain_text LIKE {paramName} OR n.ocr_text LIKE {paramName} OR n.id IN (SELECT note_id FROM note_attachments WHERE ocr_text LIKE {paramName}))");
+                        cmd.Parameters.AddWithValue(paramName, $"%{searchTokens[i]}%");
+                    }
                 }
 
                 if (!string.IsNullOrEmpty(categoryFilter))

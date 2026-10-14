@@ -67,8 +67,8 @@ namespace StickyNotes__
             {
                 var pill = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(30, 0, 132, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(80, 0, 132, 255)),
+                    Background = new SolidColorBrush(Color.FromArgb(30, 59, 130, 246)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(80, 59, 130, 246)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(6, 1, 6, 1),
@@ -84,8 +84,8 @@ namespace StickyNotes__
                     if (_presentAttendees.Contains(att))
                     {
                         _presentAttendees.Remove(att);
-                        pill.Background = new SolidColorBrush(Color.FromArgb(30, 0, 132, 255));
-                        pill.BorderBrush = new SolidColorBrush(Color.FromArgb(80, 0, 132, 255));
+                        pill.Background = new SolidColorBrush(Color.FromArgb(30, 59, 130, 246));
+                        pill.BorderBrush = new SolidColorBrush(Color.FromArgb(80, 59, 130, 246));
                         tb.Text = "👤 " + att;
                         tb.Foreground = new SolidColorBrush(Color.FromRgb(0x80, 0xD0, 0xFF));
                     }

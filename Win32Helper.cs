@@ -107,6 +107,41 @@ namespace StickyNotes__
         public const int HotkeyGraph        = 9008;
         public const int HotkeyToggleSidebar = 9009;
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MARGINS { public int Left, Right, Top, Bottom; }
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
+
+        public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        public const int DWMSBT_MAINWINDOW = 2;      // Mica
+        public const int DWMSBT_TRANSIENTWINDOW = 3; // Acrylic
+
+        /// <summary>System backdrops (Mica/Acrylic) need Windows 11 22H2 (build 22621) or later.</summary>
+        public static bool IsBackdropSupported => Environment.OSVersion.Version.Build >= 22621;
+
+        /// <summary>
+        /// Lets DWM draw a Mica/Acrylic backdrop behind a window and rounds its corners.
+        /// Only works on a NON-layered window (AllowsTransparency must be false) with a transparent WPF background.
+        /// </summary>
+        public static bool ApplyBackdrop(IntPtr hwnd, int backdropType)
+        {
+            try
+            {
+                var margins = new MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                if (DwmExtendFrameIntoClientArea(hwnd, ref margins) != 0) return false;
+
+                int corner = 2; // DWMWCP_ROUND
+                DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+                int type = backdropType;
+                return DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int)) == 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static void EnableMica(IntPtr hwnd, bool darkMode)
         {
             try

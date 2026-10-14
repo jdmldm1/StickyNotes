@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -30,9 +30,22 @@ namespace StickyNotes__
 
             var profile = ColorProfiles[colorName];
 
-            WindowBorder.Background = profile.DarkBg;
-            WindowBorder.BorderBrush = profile.DarkHeader;
-            HeaderGrid.Background = profile.DarkHeader;
+            // Shared navy base (matches the sidebar); the note's color shows up as a tinted border, header and glow.
+            Color accent = (profile.DarkHeader as SolidColorBrush)?.Color ?? Colors.SteelBlue;
+            var baseBrush = new LinearGradientBrush(Color.FromArgb(0xF0, 0x06, 0x10, 0x30), Color.FromArgb(0xF0, 0x03, 0x07, 0x15), new Point(0, 0), new Point(0, 1));
+            baseBrush.Freeze();
+            WindowBorder.Background = baseBrush;
+            WindowBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0xAA, accent.R, accent.G, accent.B));
+
+            var headerBrush = new LinearGradientBrush(Color.FromArgb(0x78, accent.R, accent.G, accent.B), Color.FromArgb(0x1E, accent.R, accent.G, accent.B), new Point(0, 0), new Point(1, 0));
+            headerBrush.Freeze();
+            HeaderGrid.Background = headerBrush;
+
+            var glow = new RadialGradientBrush { Center = new Point(1, 0), GradientOrigin = new Point(1, 0), RadiusX = 0.9, RadiusY = 0.55 };
+            glow.GradientStops.Add(new GradientStop(Color.FromArgb(0x40, accent.R, accent.G, accent.B), 0));
+            glow.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, accent.R, accent.G, accent.B), 1));
+            glow.Freeze();
+            NoteGlow.Background = glow;
 
             TitleTextBlock.Foreground = profile.DarkText;
             NoteTitleTextBox.Foreground = profile.DarkText;
@@ -171,6 +184,19 @@ namespace StickyNotes__
             };
             menu.Items.Add(customItem);
 
+            menu.Items.Add(new Separator());
+            var portionMenu = new MenuItem { Header = "✍️ Insert Portion Marking" };
+            var uMark = new MenuItem { Header = "(U) Unclassified" };
+            uMark.Click += (s, args) => InsertPortionMarking("(U)");
+            var cuiMark = new MenuItem { Header = "(CUI) Controlled Unclassified" };
+            cuiMark.Click += (s, args) => InsertPortionMarking("(CUI)");
+            var sMark = new MenuItem { Header = "(S) Secret" };
+            sMark.Click += (s, args) => InsertPortionMarking("(S)");
+            portionMenu.Items.Add(uMark);
+            portionMenu.Items.Add(cuiMark);
+            portionMenu.Items.Add(sMark);
+            menu.Items.Add(portionMenu);
+
             if (target != null) menu.PlacementTarget = target;
             menu.IsOpen = true;
         }
@@ -218,13 +244,20 @@ namespace StickyNotes__
             copyItem.Click += (s, args) => CopyNoteToClipboard();
             menu.Items.Add(copyItem);
 
-            var exportItem = new MenuItem { Header = "Export Note" };
+            var exportItem = new MenuItem { Header = "Export & Share" };
             var exportDocxItem = new MenuItem { Header = "Export as Word (.docx)" };
             exportDocxItem.Click += (s, args) => ExportNote("docx");
             exportItem.Items.Add(exportDocxItem);
             var exportPdfItem = new MenuItem { Header = "Export as PDF (.pdf)" };
             exportPdfItem.Click += (s, args) => ExportNote("pdf");
             exportItem.Items.Add(exportPdfItem);
+            exportItem.Items.Add(new Separator());
+            var emailItem = new MenuItem { Header = "📧 Send via Outlook Draft" };
+            emailItem.Click += (s, args) => EmailNoteViaOutlook();
+            exportItem.Items.Add(emailItem);
+            var taskItem = new MenuItem { Header = "☑️ Create Outlook Task" };
+            taskItem.Click += (s, args) => CreateOutlookTaskFromNote();
+            exportItem.Items.Add(taskItem);
             menu.Items.Add(exportItem);
             menu.Items.Add(new Separator());
 
