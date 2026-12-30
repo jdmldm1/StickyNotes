@@ -74,12 +74,12 @@ namespace StickyNotes__
             _notifyIcon?.Dispose();
             _notifyIcon = null;
 
-            try { _edgeHandleWnd?.Close(); } catch {}
+            try { _edgeHandleWnd?.Close(); } catch { }
 
             var openWindows = new List<NoteWindow>(_openNoteWindows.Values);
             foreach (var noteWnd in openWindows)
             {
-                try { noteWnd.Close(); } catch {}
+                try { noteWnd.Close(); } catch { }
             }
 
             try { _noteManagerWnd?.Close(); } catch { }
@@ -278,7 +278,7 @@ namespace StickyNotes__
                 _spotlightWnd?.Close();
                 _quickCaptureWnd?.Close();
             }
-            catch {}
+            catch { }
 
             UnregisterAppBar();
 

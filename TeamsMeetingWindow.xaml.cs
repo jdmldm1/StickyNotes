@@ -250,7 +250,8 @@ namespace StickyNotes__
                 {
                     var setupDialog = new PasswordDialog(
                         "Set a password for your secure notes vault. This protects all notes you mark as secure.\n\nThere is no way to recover this password if you forget it.",
-                        "Set Up Secure Notes", confirm: true) { Owner = this };
+                        "Set Up Secure Notes", confirm: true)
+                    { Owner = this };
                     if (setupDialog.ShowDialog() != true) return;
                     VaultService.SetupVault(setupDialog.Password);
                 }

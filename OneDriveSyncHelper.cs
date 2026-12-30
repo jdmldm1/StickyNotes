@@ -134,6 +134,7 @@ namespace StickyNotes__
 
                 sb.AppendLine(note.PlainText);
 
+                // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine -- file name is passed through SanitizeFileName
                 File.WriteAllText(targetNotePath, sb.ToString(), Encoding.UTF8);
                 exportedNotes++;
 

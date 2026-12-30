@@ -107,7 +107,7 @@ namespace StickyNotes__
                     _categoryBrushCache[categoryName] = b;
                     return b;
                 }
-                catch {}
+                catch { }
             }
 
             int hash = 0;
@@ -423,7 +423,7 @@ namespace StickyNotes__
                         vm.InitComputedProperties();
                         return vm;
                     }).ToList();
-                        return vms;
+                    return vms;
                 });
 
                 if (version != _refreshVersion) return; // a newer refresh superseded this one
@@ -1083,7 +1083,7 @@ namespace StickyNotes__
                     }
                 }
             }
-            catch {}
+            catch { }
         }
 
         private void NavDrawer_All_Click(object sender, RoutedEventArgs e)
@@ -1279,7 +1279,7 @@ namespace StickyNotes__
                         DatabaseHelper.AddTagToNote(noteId, "file");
                         importedCount++;
                     }
-                    catch {}
+                    catch { }
                 }
             }
 
@@ -1824,7 +1824,7 @@ namespace StickyNotes__
 
                 Dispatcher.InvokeAsync(RenderRecentNotes);
             }
-            catch {}
+            catch { }
         }
 
         private void ClearRecentNotes_Click(object sender, RoutedEventArgs e)

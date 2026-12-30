@@ -147,7 +147,7 @@ namespace StickyNotes__
 
         private static IEnumerable<System.Windows.Documents.Inline> ParseInlineRuns(string text)
         {
-            var pattern = new System.Text.RegularExpressions.Regex(@"(\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`)" );
+            var pattern = new System.Text.RegularExpressions.Regex(@"(\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`)");
             int lastIndex = 0;
 
             foreach (System.Text.RegularExpressions.Match match in pattern.Matches(text))

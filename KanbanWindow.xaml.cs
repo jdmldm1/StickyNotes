@@ -160,7 +160,9 @@ namespace StickyNotes__
 
             var dot = new Border
             {
-                Width = 8, Height = 8, CornerRadius = new CornerRadius(4),
+                Width = 8,
+                Height = 8,
+                CornerRadius = new CornerRadius(4),
                 Background = new SolidColorBrush(accentColor),
                 Margin = new Thickness(0, 0, 6, 0),
                 VerticalAlignment = VerticalAlignment.Center
@@ -189,9 +191,14 @@ namespace StickyNotes__
             {
                 var prevBtn = new Button
                 {
-                    Content = "◀", ToolTip = "Move to previous column",
-                    Background = Brushes.Transparent, Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0xA0)),
-                    BorderThickness = new Thickness(0), FontSize = 9, Padding = new Thickness(3, 0, 3, 0), Cursor = Cursors.Hand
+                    Content = "◀",
+                    ToolTip = "Move to previous column",
+                    Background = Brushes.Transparent,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0xA0)),
+                    BorderThickness = new Thickness(0),
+                    FontSize = 9,
+                    Padding = new Thickness(3, 0, 3, 0),
+                    Cursor = Cursors.Hand
                 };
                 int nid = note.Id;
                 string prevStage = GetPreviousStage(currentStage);
@@ -203,9 +210,14 @@ namespace StickyNotes__
             {
                 var nextBtn = new Button
                 {
-                    Content = "▶", ToolTip = "Move to next column",
-                    Background = Brushes.Transparent, Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0xA0)),
-                    BorderThickness = new Thickness(0), FontSize = 9, Padding = new Thickness(3, 0, 3, 0), Cursor = Cursors.Hand
+                    Content = "▶",
+                    ToolTip = "Move to next column",
+                    Background = Brushes.Transparent,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0xA0)),
+                    BorderThickness = new Thickness(0),
+                    FontSize = 9,
+                    Padding = new Thickness(3, 0, 3, 0),
+                    Cursor = Cursors.Hand
                 };
                 int nid = note.Id;
                 string nextStage = GetNextStage(currentStage);

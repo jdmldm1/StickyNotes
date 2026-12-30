@@ -410,8 +410,10 @@ namespace StickyNotes__
 
                 var line = new Line
                 {
-                    X1 = edge.A.X, Y1 = edge.A.Y,
-                    X2 = edge.B.X, Y2 = edge.B.Y,
+                    X1 = edge.A.X,
+                    Y1 = edge.A.Y,
+                    X2 = edge.B.X,
+                    Y2 = edge.B.Y,
                     Stroke = new SolidColorBrush(edgeColor),
                     StrokeThickness = strokeThickness,
                     StrokeDashArray = dashArray,

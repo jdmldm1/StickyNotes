@@ -68,7 +68,7 @@ namespace StickyNotes__
 
                         AttachFiles(new[] { tempFilePath });
 
-                        try { File.Delete(tempFilePath); } catch {}
+                        try { File.Delete(tempFilePath); } catch { }
                         return true;
                     }
                 }

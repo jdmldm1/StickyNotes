@@ -9,15 +9,19 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-and-release:
     runs-on: windows-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Derive version
         id: version
@@ -27,7 +31,7 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           # Passed via env, not interpolated: a tag name containing $(...) must not be evaluated by PowerShell.
-          if ($env:REF_NAME -match '^v\d+\.\d+\.\d+') {
+          if ($env:REF_NAME -match '^v\d+\.\d+\.\d+$') {
             $version = $env:REF_NAME.TrimStart('v')
           } else {
             $version = "1.0.$env:RUN_NUMBER"
@@ -35,25 +39,31 @@ jobs:
           echo "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
           dotnet-version: "10.0.x"
 
       - name: Restore
         run: dotnet restore "StickyNotes++.csproj"
 
+      - name: Check formatting
+        run: dotnet format "StickyNotes++.csproj" --verify-no-changes --no-restore
+
       - name: Publish self-contained win-x64
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           dotnet publish "StickyNotes++.csproj" `
             -c Release `
             -r win-x64 `
             --self-contained true `
-            -p:Version=${{ steps.version.outputs.version }} `
+            -p:Version=$env:VERSION `
             -p:PublishSingleFile=false `
+            -warnaserror `
             -o publish
 
       - name: Upload executables artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: StickyNotesPlusPlus-${{ steps.version.outputs.version }}-exe
           path: publish/*
@@ -66,30 +76,35 @@ jobs:
 
       - name: Build MSI
         shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $root = "${{ github.workspace }}"
+          $root = $env:GITHUB_WORKSPACE
           wix build installer/Product.wxs `
             -arch x64 `
             -ext WixToolset.UI.wixext `
             -d PublishDir="$root/publish" `
             -d IconFile="$root/app_icon.ico" `
             -d LicenseFile="$root/installer/License.rtf" `
-            -d ProductVersion="${{ steps.version.outputs.version }}" `
-            -out "dist/StickyNotesPlusPlus-${{ steps.version.outputs.version }}.msi"
+            -d ProductVersion="$env:VERSION" `
+            -out "dist/StickyNotesPlusPlus-$env:VERSION.msi"
 
       - name: Upload MSI artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: StickyNotesPlusPlus-${{ steps.version.outputs.version }}-msi
           path: dist/*.msi
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: StickyNotes++ ${{ github.ref_name }}
-          files: |
-            dist/*.msi
-            publish/*
-          generate_release_notes: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $files = @(Get-ChildItem dist/*.msi) + @(Get-ChildItem publish -File) | ForEach-Object FullName
+          gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --title "StickyNotes++ $env:TAG" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }
+          gh release upload $env:TAG @files --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'gh release upload failed' }

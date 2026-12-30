@@ -15,7 +15,7 @@ namespace StickyNotes__
         {
             if (_currentInstance != null)
             {
-                try { _currentInstance.Close(); } catch {}
+                try { _currentInstance.Close(); } catch { }
                 _currentInstance = null;
             }
 

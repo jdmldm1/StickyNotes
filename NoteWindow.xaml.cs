@@ -85,7 +85,7 @@ namespace StickyNotes__
                     AiChatToggleButton.Visibility = Visibility.Visible;
                 }
             }
-            catch {}
+            catch { }
         }
         private void Window_SourceInitialized(object sender, EventArgs e)
         {

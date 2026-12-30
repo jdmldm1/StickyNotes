@@ -97,14 +97,14 @@ namespace StickyNotes__
         public const uint MOD_WIN = 0x0008;
         public const uint MOD_NOREPEAT = 0x4000;
 
-        public const int HotkeyNewNote      = 9001;
-        public const int HotkeyScreenshot   = 9002;
-        public const int HotkeySpotlight    = 9003;
-        public const int HotkeyBrowserTabs  = 9004;
-        public const int HotkeySaveFiles    = 9005;
-        public const int HotkeyMeetingNote  = 9006;
+        public const int HotkeyNewNote = 9001;
+        public const int HotkeyScreenshot = 9002;
+        public const int HotkeySpotlight = 9003;
+        public const int HotkeyBrowserTabs = 9004;
+        public const int HotkeySaveFiles = 9005;
+        public const int HotkeyMeetingNote = 9006;
         public const int HotkeyQuickCapture = 9007;
-        public const int HotkeyGraph        = 9008;
+        public const int HotkeyGraph = 9008;
         public const int HotkeyToggleSidebar = 9009;
 
         [StructLayout(LayoutKind.Sequential)]

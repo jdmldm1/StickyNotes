@@ -259,63 +259,63 @@ namespace StickyNotes__
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN canvas_x REAL DEFAULT 50;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN canvas_y REAL DEFAULT 50;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN category TEXT DEFAULT 'General';";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN plain_text TEXT;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN is_favorite INTEGER DEFAULT 0;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN is_template INTEGER DEFAULT 0;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN is_secure INTEGER DEFAULT 0;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE notes ADD COLUMN classification TEXT;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
                     cmd.CommandText = "ALTER TABLE note_attachments ADD COLUMN ocr_text TEXT;";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
@@ -327,7 +327,7 @@ namespace StickyNotes__
                     ";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 try
                 {
@@ -342,7 +342,7 @@ namespace StickyNotes__
                     ";
                     cmd.ExecuteNonQuery();
                 }
-                catch {}
+                catch { }
 
                 cmd.CommandText = @"
                     CREATE INDEX IF NOT EXISTS idx_notes_updated_at ON notes(updated_at);
@@ -481,7 +481,7 @@ namespace StickyNotes__
 
                         foreach (var (nid, title, content) in toClean)
                         {
-                            string cleanTitle   = metaRegex.Replace(title,   "").Trim();
+                            string cleanTitle = metaRegex.Replace(title, "").Trim();
                             string cleanContent = metaRegex.Replace(content, "").Trim();
                             if (cleanTitle == title && cleanContent == content) continue;
 
@@ -787,6 +787,7 @@ namespace StickyNotes__
                 }
 
                 query += " ORDER BY n.is_favorite DESC, n.is_pinned_desktop DESC, n.updated_at DESC";
+                // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli -- constant SQL fragments; all values are bound parameters
                 cmd.CommandText = query;
 
                 using (var reader = cmd.ExecuteReader())
@@ -811,7 +812,7 @@ namespace StickyNotes__
                     int ordIsTemplate = reader.GetOrdinal("is_template");
                     int ordIsSecure = reader.GetOrdinal("is_secure");
                     int ordClassification = -1;
-                    try { ordClassification = reader.GetOrdinal("classification"); } catch {}
+                    try { ordClassification = reader.GetOrdinal("classification"); } catch { }
                     int ordCreatedAt = reader.GetOrdinal("created_at");
                     int ordUpdatedAt = reader.GetOrdinal("updated_at");
 
@@ -909,6 +910,7 @@ namespace StickyNotes__
 
                     sql += " WHERE " + string.Join(" AND ", conditions);
                     sql += " ORDER BY n.is_favorite DESC, rank ASC, n.updated_at DESC;";
+                    // nosemgrep: csharp.lang.security.sqli.csharp-sqli.csharp-sqli -- constant SQL fragments; all values are bound parameters
                     cmd.CommandText = sql;
 
                     using (var reader = cmd.ExecuteReader())
@@ -1372,7 +1374,7 @@ namespace StickyNotes__
                     var ocrRes = await OcrHelper.PerformOcrAsync(storedPath);
                     ocrText = ocrRes.Text;
                 }
-                catch {}
+                catch { }
             }
 
             using (var conn = new SqliteConnection(GetConnectionString()))
@@ -1675,7 +1677,7 @@ namespace StickyNotes__
                 if (File.Exists(plumPath + "-shm"))
                     File.Copy(plumPath + "-shm", tempDb + "-shm", true);
             }
-            catch {}
+            catch { }
 
             int importCount = 0;
 
@@ -1702,7 +1704,7 @@ namespace StickyNotes__
                 }
 
                 bool hasColor = existingColumns.Contains("Color");
-                bool hasText  = existingColumns.Contains("Text");
+                bool hasText = existingColumns.Contains("Text");
                 bool hasIsDeleted = existingColumns.Contains("IsDeleted");
 
                 if (!hasText) return 0;
@@ -1764,7 +1766,7 @@ namespace StickyNotes__
                 if (File.Exists(tempDb + "-wal")) File.Delete(tempDb + "-wal");
                 if (File.Exists(tempDb + "-shm")) File.Delete(tempDb + "-shm");
             }
-            catch {}
+            catch { }
 
             return importCount;
         }

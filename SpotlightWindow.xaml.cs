@@ -432,7 +432,7 @@ namespace StickyNotes__
                 if (vm.Id == -999)
                 {
                     string copyVal = vm.Title.TrimStart('=', ' ').Trim();
-                    try { Clipboard.SetText(copyVal); } catch {}
+                    try { Clipboard.SetText(copyVal); } catch { }
                     this.Hide();
                     return;
                 }

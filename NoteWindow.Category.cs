@@ -80,7 +80,7 @@ namespace StickyNotes__
             {
                 if (!string.IsNullOrEmpty(_note.ImagePath) && File.Exists(_note.ImagePath))
                 {
-                    try { File.Delete(_note.ImagePath); } catch {}
+                    try { File.Delete(_note.ImagePath); } catch { }
                 }
 
                 DatabaseHelper.DeleteNote(_noteId);

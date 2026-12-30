@@ -154,7 +154,7 @@ namespace StickyNotes__
                         string json = File.ReadAllText(AppConfig.SettingsPath);
                         config = JsonSerializer.Deserialize<AppConfigData>(json) ?? new AppConfigData();
                     }
-                    catch {}
+                    catch { }
                 }
                 if (config == null) config = new AppConfigData();
 
@@ -601,7 +601,7 @@ namespace StickyNotes__
                                 break;
                             }
                         }
-                        catch {}
+                        catch { }
                         await Task.Delay(1000);
                     }
                 }

@@ -54,7 +54,7 @@ namespace StickyNotes__
                     CollectHyperlinks(doc.Blocks, list);
                 }
             }
-            catch {}
+            catch { }
             return list;
         }
 

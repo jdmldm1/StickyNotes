@@ -58,7 +58,7 @@ namespace StickyNotes__
                     }
                 }
             }
-            catch {}
+            catch { }
             return "qwen2.5-coder:3b";
         }
 

@@ -39,7 +39,7 @@ namespace StickyNotes__
                 _cachedDpiX = dpi.DpiScaleX;
                 _cachedDpiY = dpi.DpiScaleY;
             }
-            catch {}
+            catch { }
             DatabaseHelper.InitDatabase();
             InitializeNotifyIcon();
             StartClipboardMonitor();

@@ -73,7 +73,8 @@ namespace StickyNotes__
 
             var card = new Border
             {
-                Width = 120, Height = 100,
+                Width = 120,
+                Height = 100,
                 Margin = new Thickness(6),
                 CornerRadius = new CornerRadius(8),
                 Background = new SolidColorBrush(Color.FromArgb(40, accent.R, accent.G, accent.B)),
@@ -103,7 +104,8 @@ namespace StickyNotes__
                 var delBtn = new Button
                 {
                     Content = "✕",
-                    Width = 18, Height = 18,
+                    Width = 18,
+                    Height = 18,
                     Background = new SolidColorBrush(Color.FromArgb(180, 200, 50, 50)),
                     Foreground = Brushes.White,
                     BorderThickness = new Thickness(0),
